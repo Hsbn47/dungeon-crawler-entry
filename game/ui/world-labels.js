@@ -36,7 +36,7 @@ class WorldLabels {
   }
   // The sign over a door says what waits behind it, or which key it wants.
   drawDoorSign(game, gate) {
-    const to = game.floor.rooms[gate.to], kind = ROOM_KINDS[to.kind], p = this.cam.project(gate.x, gate.side === 's' ? 1.9 : 3.75, gate.z), k = this.k, g = this.g;
+    const to = game.floor.rooms[gate.to], kind = ROOM_KINDS[to.kind], p = this.cam.project(gate.x, gate.side === 's' ? 1.9 : 3.2, gate.z), k = this.k, g = this.g;
     if (p.behind) return;
     const s = 27 * k, lock = gate.link.lock, color = lock === 'gold' ? '#ffcf3a' : lock === 'violet' ? '#cb6bff' : kind.color;
     g.globalAlpha = to.cleared && to.seen && !lock ? 0.55 : 1; g.save(); g.translate(p.x, p.y);

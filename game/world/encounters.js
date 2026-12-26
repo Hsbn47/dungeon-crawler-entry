@@ -56,8 +56,17 @@ function updateEncounter(game, room, dt) {
   if (room.mimic && inside) { const m = game.addMonster('snapchest', room.mimic.x, room.mimic.z); m.spawning = 0; m.face = 0; room.mimic = null; }
   if (!room.fighting) return;
   room.pendingSpawn = (room.pendingSpawn || 0) - dt;
+  callStragglers(game, room, dt);
   if (room.kind === 'boss' || room.pendingSpawn > 0) return;
   if (game.monsters.length <= (room.wave < room.waves.length ? 1 : 0)) { if (room.wave < room.waves.length) sendWave(game, room); else winRoom(game, room); }
+}
+
+// A room can always be won: if no blow has landed for a while, monsters out of reach are pulled back into the fight.
+function callStragglers(game, room, dt) {
+  room.quiet = (room.quiet || 0) + dt;
+  if (room.quiet < 14 || room.kind === 'boss') return;
+  room.quiet = 0;
+  game.monsters.forEach((m, i) => { const p = spawnSpot(game.floor, room, game.hero, game.rng, i, game.monsters.length); game.effects.puff(m.x, 0.6, m.z, rgb('#a24bff'), 6); m.x = p.x; m.z = p.z; m.y = 0; m.go('enter'); m.spawning = 0.7; });
 }
 
 function winRoom(game, room) {

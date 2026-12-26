@@ -15,7 +15,7 @@ module.exports = {
   '2-loot-crossroads': `
     const h = begin(13, 1, 7); wear(h, [['weapon', 3, 'lance'], ['helm', 2], ['armor', 2], ['boots', 3], ['charm', 1]]);
     const r = g.floor.rooms.find((q) => Object.keys(q.gates).length === 4 && q.kind === 'battle'), c = [r.cx, r.cz];
-    for (const n of g.floor.rooms) if (n.id < 6) n.seen = n.cleared = true, n.reveal = 1; enter(r, true, c[0] - 0.4, c[1] + 1.2);
+    for (const n of g.floor.rooms) if (n.id < 7 && n.kind !== 'portal' && n.kind !== 'vault') n.seen = n.cleared = true, n.reveal = 1; enter(r, true, c[0] - 0.4, c[1] + 1.2);
     for (let i = 0; i < 7; i++) h.bag.push(rollItem(g.rng, 7, 1.4)); h.shards = 143; h.kills = 88; h.xp = h.xpNeeded() * 0.4;
     look(c[0], c[1] - 0.6, 20);
     const chest = addThing(r, 'chest', c[0], c[1] - 2.6, { rarity: 4, loot: 0 }); chest.used = true; chest.open = 1.9;
@@ -36,7 +36,7 @@ module.exports = {
   '4-boss-korundrax': `
     const h = begin(15, 3, 11); wear(h, [['weapon', 4, 'blade'], ['helm', 4], ['armor', 3], ['boots', 3], ['charm', 4]]);
     for (const n of g.floor.rooms) n.seen = n.cleared = true, n.reveal = 1;
-    const r = g.floor.rooms.find((q) => q.kind === 'boss'), c = [r.cx, r.cz]; enter(r, false, c[0] - 1.6, c[1] + 4.0); startBoss(g, r); g.hud.showBanner('', '', 0);
-    const b = g.boss; b.spawning = 0; b.x = c[0] + 0.6; b.z = c[1] - 0.2; b.face = 0; b.hp = b.maxHp * 0.58; b.phase = 2; b.shell = 0; for (let i = 0; i < 8; i++) h.bag.push(rollItem(g.rng, 11, 2)); h.hp *= 0.62; h.shards = 268; h.kills = 201; h.xp = h.xpNeeded() * 0.5; h.skillRest.nova = 3.4; h.mp *= 0.55;
-    look(c[0], c[1] + 0.2, 19); settle(); aim(b.x, b.z); run(0.2); b.wait = -1; run(0.42); strikeCrystal(g, r, r.crystals[1], 1); run(0.08); h.stats.crit = 1; g.input.held.attack = true; run(0.18);`,
+    const r = g.floor.rooms.find((q) => q.kind === 'boss'), c = [r.cx, r.cz]; enter(r, false, c[0] - 1.5, c[1] + 4.3); startBoss(g, r); g.hud.showBanner('', '', 0);
+    const b = g.boss; b.spawning = 0; b.x = c[0] + 0.5; b.z = c[1] + 0.1; b.face = 0; b.hp = b.maxHp * 0.58; b.phase = 2; b.shell = 0; for (let i = 0; i < 8; i++) h.bag.push(rollItem(g.rng, 11, 2)); h.hp *= 0.62; h.shards = 268; h.kills = 201; h.xp = h.xpNeeded() * 0.5; h.skillRest.nova = 3.4; h.mp *= 0.55;
+    look(c[0], c[1] + 0.1, 17.6); settle(); aim(b.x, b.z); run(0.2); b.wait = -1; run(0.42); strikeCrystal(g, r, r.crystals[1], 1); run(0.08); h.stats.crit = 1; g.input.held.attack = true; run(0.18);`,
 };

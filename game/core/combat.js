@@ -17,6 +17,7 @@ class Combat {
     o.blocked = false;
     if (m.spec.soften) dealt = m.spec.soften(m, dealt, o);
     if (m.ward > 0) { const soak = Math.min(m.ward, dealt * 0.8); m.ward -= soak; dealt -= soak; if (m.ward <= 0) this.effects.shatter(m.x, m.height * 0.5, m.z, rgb('#4fb4ff'), 18); }
+    if (this.room) this.room.quiet = 0;
     dealt = Math.max(1, Math.round(dealt)); m.hp -= dealt; m.flash = 0.16; m.hurtAge = 0; m.squash = Math.max(m.squash, 0.45);
     const heavy = m.spec.heavy === undefined ? 1 : m.spec.heavy, y = Math.min(m.height * 0.6, 2.4);
     if (o.push && o.dir !== undefined) { m.kx += Math.sin(o.dir) * o.push * heavy * 1.6; m.kz += Math.cos(o.dir) * o.push * heavy * 1.6; }

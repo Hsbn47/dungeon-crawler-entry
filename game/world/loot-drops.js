@@ -32,6 +32,8 @@ function updateDrops(game, dt) {
       d.vy -= 15 * dt; d.y += d.vy * dt; moveBody(game.floor, game.room, d, d.vx * dt, d.vz * dt, true);
       if (d.y < 0.35) { d.y = 0.35; d.vy = Math.abs(d.vy) > 2 ? -d.vy * 0.4 : 0; d.vx *= 0.5; d.vz *= 0.5; }
     }
+    // Nothing is lost to a pool: what falls in drifts back to dry stone.
+    if (game.room && tileAt(game.floor, d.x, d.z) === TILE.pool) { const a = Math.atan2(game.room.cx - d.x, 0.01); d.x += Math.sin(a) * 2.5 * dt; }
     const kind = DROP_KINDS[d.kind], gap = dist2d(d.x, d.z, hero.x, hero.z);
     if (d.age < 0.45 || !hero.alive) return true;
     const full = d.kind === 'potionHp' ? hero.potions.hp >= 5 : d.kind === 'potionMp' && hero.potions.mp >= 5;

@@ -45,7 +45,7 @@ const KORUNDRAX = {
   },
   roar(m, game) { m.jaw = 1; m.arms = 0.8; m.halt(); if (m.t > 1.3) KORUNDRAX.finish(m, 0.5); },
   claw(m, game, dt) {
-    m.look(game.hero, dt, 1.2); m.arms = m.t < 0.72 ? smooth01(m.t / 0.5) * 1.3 : -0.8; m.hand = m.done % 2 ? 1 : -1;
+    m.look(game.hero, dt, 1.2); m.arms = m.t < 0.72 ? smooth01(m.t / 0.5) * 1.3 : -0.8; m.jaw = 0.8; m.hand = m.done % 2 ? 1 : -1;
     if (m.t > 1.05) { if (m.done < m.phase) { m.t = 0; KORUNDRAX.aimClaw(m, game); } else KORUNDRAX.finish(m, 1.3); }
   },
   spikes(m, game) {

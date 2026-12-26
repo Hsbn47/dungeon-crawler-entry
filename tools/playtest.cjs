@@ -25,7 +25,7 @@ const BOT = (seed, idle, weapon, clumsy) => {
   const walk = (x, z) => { const n = dist2d(x, z, g.hero.x, g.hero.z) < 1.2 ? { x, z } : route(x, z); if (!n) return false; const dx = n.x - g.hero.x, dz = n.z - g.hero.z, l = Math.hypot(dx, dz) || 1; steer(dx / l, dz / l); return true; };
   const known = (r) => r.seen || r.neighbors.some((n) => g.floor.rooms[n].seen);
   let stuck = 0, last = { x: 0, z: 0 };
-  for (let tick = 0; tick < 60 * 60 * 40 && !ended; tick++) {
+  for (let tick = 0; tick < 60 * 60 * 20 && !ended; tick++) {
     const h = g.hero, input = g.input; input.held.attack = false;
     if (g.state === 'boon') { g.menus.choice(0); continue; }
     if (g.floor.index !== lastFloor) { if (lastFloor >= 0) log.push(`floor ${lastFloor + 1}: ${Math.round(g.elapsed - floorStart)} s, level ${h.level}, hp ${Math.round(h.hp)}/${h.stats.maxHp}, potions ${h.potions.hp}, power ${Math.round(h.power())}, ${h.gear.weapon.name}, hits taken ${hits}`); lastFloor = g.floor.index; floorStart = g.elapsed; hits = 0; }
@@ -48,7 +48,7 @@ const BOT = (seed, idle, weapon, clumsy) => {
         if (d < 9 && (foes.length > 2 || foe.elite || foe.spec.boss)) input.press('comet'); if (h.level >= 4 && (foe.elite || foe.spec.boss || foes.length > 4) && d < 8) input.press('spectrum');
       } else {
         window.botAttack = false;
-        const loot = g.drops.find((d) => d.kind !== 'shard' && !(d.kind.startsWith('potion') && h.potions[d.kind === 'potionHp' ? 'hp' : 'mp'] >= 5) && !d.warned && !d.far), hurtNow = h.hp < h.stats.maxHp * 0.55;
+        const loot = g.drops.find((d) => d.kind !== 'shard' && !(d.kind.startsWith('potion') && h.potions[d.kind === 'potionHp' ? 'hp' : 'mp'] >= 5) && !d.warned && !d.far && tileAt(g.floor, d.x, d.z) === TILE.floor), hurtNow = h.hp < h.stats.maxHp * 0.55;
         let goal = loot || null, use = false;
         if (!goal && !g.room?.fighting) for (const r of g.floor.rooms) if (r.seen && r.cleared) { const t = r.things.find((q) => !q.used && !q.asleep && (q.kind === 'chest' || q.kind === 'altar' || (q.kind === 'spring' && hurtNow) || (q.kind === 'stall' && q.price <= h.shards && (q.item ? itemScore(q.item) > itemScore(h.gear[q.item.slot]) : h.potions[q.goods] < 3)))); if (t && route(t.x, t.z + 1.6)) { goal = { x: t.x, z: t.z + 1.6 }; use = dist2d(t.x, t.z, h.x, h.z) < t.reach; break; } }
         if (!goal) { const rooms = g.floor.rooms.filter((r) => known(r) && (!r.cleared || !r.seen) && r.kind !== 'portal' && r.kind !== 'boss').sort((a, b) => dist2d(a.cx, a.cz, h.x, h.z) - dist2d(b.cx, b.cz, h.x, h.z)); const r = rooms.find((q) => route(q.cx, q.cz + 2)); if (r) goal = { x: r.cx, z: r.cz + 2 }; }
@@ -61,7 +61,7 @@ const BOT = (seed, idle, weapon, clumsy) => {
     if (idle && tick === 0) { const r = g.floor.rooms.find((q) => q.kind === 'battle'); h.x = r.cx; h.z = r.cz + 2; }
     g.camera.update(1 / 60, h.x, h.z, 1280, 800); g.step(1 / 60);
   }
-  return { log, ended, time: g.elapsed, level: g.hero.level, kills: g.hero.kills, floor: g.floor.index + 1, boss: g.boss ? `boss hp ${Math.round(g.boss.hp / g.boss.maxHp * 100)}%` : '' };
+  return { log, ended, time: g.elapsed, level: g.hero.level, kills: g.hero.kills, floor: g.floor.index + 1, boss: ended ? '' : `in ${g.room && g.room.kind} room, hero ${g.hero.x.toFixed(1)},${g.hero.z.toFixed(1)}, wave ${g.room && g.room.wave}, foes ${g.monsters.map((m) => `${m.kind} ${m.state} ${Math.round(m.hp)}hp spawn ${m.spawning.toFixed(1)} at ${m.x.toFixed(1)},${m.z.toFixed(1)}`).join('; ')}, goal ${window.botGoal}` };
 };
 
 (async () => {
