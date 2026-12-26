@@ -3,7 +3,7 @@
 
 const KEY_ACTIONS = {
   Space: 'dash', KeyQ: 'nova', KeyR: 'spectrum', Digit1: 'drinkHp', Digit2: 'drinkMp', KeyE: 'use', KeyF: 'use',
-  KeyI: 'inventory', Tab: 'inventory', KeyM: 'map', Escape: 'pause', KeyP: 'pause',
+  KeyH: 'compact', KeyI: 'inventory', Tab: 'inventory', KeyM: 'map', Escape: 'pause', KeyP: 'pause',
 };
 const PRESS_LIFE = 0.22;
 

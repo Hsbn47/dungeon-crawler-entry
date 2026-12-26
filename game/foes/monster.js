@@ -8,6 +8,9 @@ const ELITE_AFFIXES = {
   savage: { word: 'Savage', color: '#ff3d6e', apply: (m) => { m.damage *= 1.4; } },
 };
 
+// How much bigger monsters are drawn than they fight, so their shapes read from the high camera.
+const LOOM = 1.2;
+
 class Monster {
   constructor(kind, x, z, level, o = {}) {
     const spec = BESTIARY[kind];
@@ -52,19 +55,19 @@ class Monster {
   }
 
   draw(pen, game) {
-    const enter = this.spawning > 0 ? easeBack(1 - this.spawning / 0.7) : 1, s = this.scale * enter, e = game.effects, sq = this.squash;
+    const enter = this.spawning > 0 ? easeBack(1 - this.spawning / 0.7) : 1, s = this.scale * enter * (this.spec.boss ? 1 : LOOM), e = game.effects, sq = this.squash;
     const wobble = this.stun > 0 ? Math.sin(this.t * 40) * 0.05 : 0;
-    pen.save().move(this.x, this.y, this.z).pitch(this.spec.boss ? -0.12 : CAMERA_LEAN).yaw(this.face + wobble).size(s * (1 + sq * 0.35), s * (1 - sq * 0.4), s * (1 + sq * 0.35)).style(this.flash * (this.spec.boss ? 1.6 : 6), 0.6, this.elite ? 0.07 : 0.036);
+    pen.save().move(this.x, this.y, this.z).pitch(this.spec.boss ? -0.12 : CAMERA_LEAN).yaw(this.face + wobble).size(s * (1 + sq * 0.35), s * (1 - sq * 0.4), s * (1 + sq * 0.35)).style(this.flash * (this.spec.boss ? 1.6 : 2.6), 0.75, this.elite ? 0.075 : 0.045);
     this.spec.draw(pen, this, game);
     pen.back();
-    e.decal('shade', this.x, 0.022, this.z, this.r * (1.7 - Math.min(0.6, this.y * 0.25)), [0, 0, 0], { solid: 0.55 });
+    e.decal('shade', this.x, 0.022, this.z, this.r * LOOM * (1.75 - Math.min(0.6, this.y * 0.25)), [0, 0, 0], { solid: 0.62 });
     if (this.elite) {
       const t = game.time;
-      e.decal('rune', this.x, 0.05, this.z, this.r * 2.1, this.aura, { power: 0.95, turn: t * 0.6 });
-      e.sprite('glow', this.x, this.height * 0.5, this.z, this.height * 1.05, this.aura, 0.32);
-      game.lights.push({ x: this.x, y: 1.4, z: this.z, radius: 5.5, color: this.aura, power: 1.8, priority: 2 });
+      e.decal('rune', this.x, 0.05, this.z, this.r * 2.1, this.aura, { power: 0.6, turn: t * 0.6 });
+      e.sprite('glow', this.x, this.height * 0.5, this.z, this.height * 1.05, this.aura, 0.12);
+      game.lights.push({ x: this.x, y: 1.4, z: this.z, radius: 5.5, color: this.aura, power: 1.1, priority: 2 });
       if (Math.random() < 0.3) e.spawn({ kind: 'star', x: this.x + Math.random() * 2 * this.r - this.r, y: 0.2, z: this.z + Math.random() * 2 * this.r - this.r, vy: 1.8, life: 0.8, size: 0.16, color: this.aura, power: 2.4, drag: 0.4 });
-      pen.save().move(this.x, this.y + this.height + 0.1 + Math.sin(t * 3) * 0.05, this.z).yaw(t * 1.4).style(0, 0, 0.03).mat('crystal');
+      pen.save().move(this.x, this.y + this.height * LOOM + 0.1 + Math.sin(t * 3) * 0.05, this.z).yaw(t * 1.4).style(0, 0, 0.03).mat('crystal');
       for (let i = 0; i < 5; i++) pen.save().yaw(i / 5 * TAU).put('spire', 0, 0, 0.26, 0.075, 0.34, 0.075, this.aura, 1.1).back();
       pen.back(); pen.mat('matte');
     }

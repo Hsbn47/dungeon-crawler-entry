@@ -24,6 +24,13 @@ function rollMonsterDrops(game, m) {
   return out;
 }
 
+// Nor is anything lost behind a pillar or in a corner: it rolls toward the middle of its room until a hero can reach it.
+function rollFree(floor, d, dt) {
+  const r = floor.rooms.find((q) => d.x > q.x0 && d.x < q.x1 && d.z > q.z0 && d.z < q.z1); if (!r) return;
+  const corner = Math.abs(d.x - r.cx) > (r.x1 - r.x0) / 2 - 1.7 && Math.abs(d.z - r.cz) > (r.z1 - r.z0) / 2 - 1.7;
+  if (corner || r.blocks.some((b) => dist2d(b.x, b.z, d.x, d.z) < b.r + 0.6)) { const a = Math.atan2(r.cx - d.x, r.cz - d.z + 0.01); d.x += Math.sin(a) * 3 * dt; d.z += Math.cos(a) * 3 * dt; }
+}
+
 function updateDrops(game, dt) {
   const hero = game.hero;
   game.drops = game.drops.filter((d) => {
@@ -34,6 +41,7 @@ function updateDrops(game, dt) {
     }
     // Nothing is lost to a pool: what falls in drifts back to dry stone.
     if (game.room && tileAt(game.floor, d.x, d.z) === TILE.pool) { const a = Math.atan2(game.room.cx - d.x, 0.01); d.x += Math.sin(a) * 2.5 * dt; }
+    if (d.y <= 0.36) rollFree(game.floor, d, dt);
     const kind = DROP_KINDS[d.kind], gap = dist2d(d.x, d.z, hero.x, hero.z);
     if (d.age < 0.45 || !hero.alive) return true;
     const full = d.kind === 'potionHp' ? hero.potions.hp >= 5 : d.kind === 'potionMp' && hero.potions.mp >= 5;
@@ -79,7 +87,7 @@ function drawGearDrop(pen, d, game, t, y) {
   if (it.slot === 'weapon') drawWeapon(pen, it.kind, it.rarity, t); else drawGearPiece(pen, it.slot, c);
   pen.back(); pen.mat('matte');
   lightPillar(game, d.x, d.z, c, k);
-  e.decal('rune', d.x, 0.045, d.z, 0.95 + it.rarity * 0.12, c, { power: 0.55 + k * 0.3, turn: t * 0.5 });
+  e.decal('rune', d.x, 0.045, d.z, 0.95 + it.rarity * 0.12, c, { power: 0.7 + k * 0.3, turn: t * 0.5, solid: 0.65 });
   e.sprite('glow', d.x, y + 0.3, d.z, 1.1 + it.rarity * 0.18, c, 0.2 + k * 0.15);
   if (Math.random() < 0.05 + it.rarity * 0.07) e.spawn({ kind: 'star', x: d.x + Math.random() - 0.5, y: 0.3, z: d.z + Math.random() - 0.5, vy: 1.6 + Math.random(), life: 1, size: 0.17, color: c, power: 2.6, drag: 0.3 });
   game.lights.push({ x: d.x, y: 0.9, z: d.z, radius: 3.4 + it.rarity * 0.5, color: c, power: 1.0 + it.rarity * 0.45 });
@@ -93,6 +101,5 @@ function drawGearPiece(pen, slot, c) {
   pen.mat('matte');
 }
 function lightPillar(game, x, z, c, power) {
-  game.effects.beam([x, 0, z], [x, 3.6 + power, z], 0.3, c, 0.4 * power + 0.1);
-  game.effects.beam([x, 0, z], [x, 2.4 + power, z], 0.13, mixRgb(c, [1, 1, 1], 0.5), 0.3 * power + 0.05);
+  game.effects.beam([x, 0, z], [x, 3.0 + power, z], 0.34, c, 0.5 * power + 0.25);
 }

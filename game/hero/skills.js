@@ -6,7 +6,7 @@ const SKILLS = {
   comet: { name: 'Comet Shard', key: 'RMB', icon: 'comet', mana: 16, rest: 3.8, level: 1, cast: castComet },
   spectrum: { name: 'Spectrum Lance', key: 'R', icon: 'spectrum', mana: 40, rest: 18, level: 4, cast: castSpectrum },
 };
-const NOVA_COLOR = rgb('#38d8ff'), COMET_COLOR = rgb('#b45cff'), SPECTRUM_COLORS = ['#ff4f7a', '#ffb13d', '#fff27a', '#4dff9d', '#3ec8ff', '#a45cff'].map(rgb);
+const NOVA_COLOR = rgb('#38b8ff'), COMET_COLOR = rgb('#ffa52e'), SPECTRUM_COLORS = ['#ff4f7a', '#ffb13d', '#fff27a', '#4dff9d', '#3ec8ff', '#a45cff'].map(rgb);
 
 function castSkill(game, hero, id) {
   const s = SKILLS[id];
@@ -20,14 +20,13 @@ function castSkill(game, hero, id) {
 function castNova(game, hero) {
   const radius = 4.4 * hero.stats.nova, { x, z } = hero, e = game.effects;
   game.audio.play('nova'); game.camera.shake(0.4);
-  e.lay('shock', x, z, radius * 1.1, NOVA_COLOR, 0.5, { y: 0.1, grow: 1, sweep: true, power: 2.2 });
-  e.lay('rune', x, z, radius, NOVA_COLOR, 0.75, { y: 0.07, power: 1.1 });
-  e.lay('burst', x, z, radius, COMET_COLOR, 0.45, { y: 0.12, sweep: true, power: 1.2 });
-  for (let i = 0; i < 26; i++) {
-    const a = i / 26 * TAU, c = i % 2 ? NOVA_COLOR : COMET_COLOR;
-    e.spawn({ kind: 'splinter', x: x + Math.sin(a) * 0.7, y: 0.7, z: z + Math.cos(a) * 0.7, vx: Math.sin(a) * radius * 2.6, vy: 2.2, vz: Math.cos(a) * radius * 2.6, size: 0.34, life: 0.55, drag: 2.2, gravity: 5, spin: 9, color: c, power: 3 });
+  e.lay('shock', x, z, radius * 1.1, NOVA_COLOR, 0.5, { y: 0.1, grow: 1, sweep: true, power: 1.8, solid: 0.85 });
+  e.lay('ring', x, z, radius, NOVA_COLOR, 0.6, { y: 0.07, power: 0.9, solid: 0.6 });
+  for (let i = 0; i < 20; i++) {
+    const a = i / 20 * TAU, c = i % 2 ? NOVA_COLOR : [1, 1, 1];
+    e.spawn({ kind: 'splinter', x: x + Math.sin(a) * 0.7, y: 0.7, z: z + Math.cos(a) * 0.7, vx: Math.sin(a) * radius * 2.6, vy: 2.2, vz: Math.cos(a) * radius * 2.6, size: 0.28, life: 0.5, drag: 2.2, gravity: 5, spin: 9, color: c, power: 1.6, solid: 0.6 });
   }
-  e.flashLight(x, 1.6, z, NOVA_COLOR, 4, radius * 2, 0.45);
+  e.flashLight(x, 1.6, z, NOVA_COLOR, 2, radius * 1.6, 0.4);
   game.blast(x, z, radius, hero.power() * 2.2 * hero.stats.nova, { kind: 'magic', color: NOVA_COLOR, push: 7, stun: 0.35 });
   strikeScenery(game, (px, pz, r) => dist2d(px, pz, x, z) < radius + r, 1.4);
 }
@@ -47,8 +46,8 @@ function dropComet(game, hero, x, z) {
   game.falling.push({ x, z, age: 0, life: fall, color: COMET_COLOR });
   game.after(fall, () => {
     game.audio.play('slam'); game.camera.shake(0.38);
-    e.shockwave(x, z, radius * 1.25, COMET_COLOR); e.shatter(x, 0.6, z, COMET_COLOR, 22);
-    e.lay('burst', x, z, radius * 1.2, NOVA_COLOR, 0.35, { y: 0.12, sweep: true, power: 2.4 });
+    e.shockwave(x, z, radius * 1.25, COMET_COLOR); e.shatter(x, 0.6, z, COMET_COLOR, 18);
+    e.lay('burst', x, z, radius * 1.2, COMET_COLOR, 0.35, { y: 0.12, sweep: true, power: 1.6 });
     game.blast(x, z, radius, hero.power() * 2.9, { kind: 'magic', color: COMET_COLOR, push: 5, stun: 0.4 });
     strikeScenery(game, (px, pz, r) => dist2d(px, pz, x, z) < radius + r, 1.6);
   });

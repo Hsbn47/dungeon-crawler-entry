@@ -21,9 +21,9 @@ class Game extends Combat {
   }
   enterFloor(index) {
     if (this.floor) for (const r of [...this.floor.rooms, ...this.floor.halls]) this.renderer.freeRoom(r.mesh);
-    const floor = this.floor = planFloor(index, this.seed);
+    const floor = this.floor = planFloor(index, this.seed); paintCrystals(floor.theme);
     for (const r of floor.rooms) { stockRoom(this, r); r.mesh = this.renderer.uploadRoom(buildRoomMesh(r, floor.theme)); }
-    for (const h of floor.halls) { h.mesh = this.renderer.uploadRoom(buildHallMesh(h)); h.rect = new Float32Array([h.x0 - 9, h.z0 - 9, h.x1 + 9, h.z1 + 9]); h.rosette = new Float32Array(4); }
+    for (const h of floor.halls) { h.mesh = this.renderer.uploadRoom(buildHallMesh(h, floor.theme)); h.rect = new Float32Array([h.x0 - 9, h.z0 - 9, h.x1 + 9, h.z1 + 9]); h.rosette = new Float32Array(4); h.brook = new Float32Array(3); }
     this.resetCombat(); this.effects.clear(); this.drops = []; this.room = null; this.audio.mood = 'calm'; this.audio.root = [45, 43, 47, 40][index];
     const start = floor.rooms[0], h = this.hero;
     h.x = start.cx; h.z = start.cz + 1.5; h.vx = h.vz = 0; h.safe = 1; this.camera.snapTo(h.x, h.z);
@@ -104,13 +104,13 @@ class Game extends Combat {
   }
   drawFrame() {
     const { floor, camera, effects } = this, pen = this.renderer.pen, f = camera.focus;
-    pen.resetFrame(); effects.beginFrame(); this.lights.length = 0;
+    pen.resetFrame(); this.renderer.glassPen.resetFrame(); effects.beginFrame(); this.lights.length = 0;
     const inSight = (r) => r.reveal > 0.02 && r.x1 > f[0] - 24 && r.x0 < f[0] + 24 && r.z1 > f[2] - 19 && r.z0 < f[2] + 15;
     const rooms = floor.rooms.filter(inSight), halls = floor.halls.filter(inSight);
     for (const r of rooms) {
       drawRoomScenery(pen, r, this);
       for (const side in r.gates) drawGate(pen, r.gates[side], this);
-      for (const c of r.crystals) drawCrystal(pen, c, this.time, this.lights, effects);
+      for (const c of r.crystals) drawCrystal(pen, c, this);
       for (const t of r.things) drawThing(pen, t, this);
       if (r.mimic) { pen.save().move(r.mimic.x, 0, r.mimic.z).style(0, 0.3, 0.036).size(1.15); drawChest(pen, 0, 3); pen.back(); lightPillar(this, r.mimic.x, r.mimic.z, RARITIES[3].rgb, 0.7); effects.decal('rune', r.mimic.x, 0.045, r.mimic.z, 1.35, RARITIES[3].rgb, { power: 1.1, turn: this.time * 0.4 }); this.lights.push({ x: r.mimic.x, y: 1.3, z: r.mimic.z + 0.5, radius: 5, color: RARITIES[3].rgb, power: 3 }); }
     }

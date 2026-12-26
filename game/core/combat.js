@@ -64,7 +64,7 @@ class Combat {
   ringWave(x, z, reach, damage, owner) { this.waves.push({ x, z, reach, damage, owner, age: 0, life: 1.1, hit: false }); }
   raiseSpike(x, z, damage, owner) {
     if (tileAt(this.floor, x, z) === TILE.rock) return;
-    this.spikes.push({ x, z, age: 0, life: 1.1, turn: Math.random() * TAU, hue: Math.random() < 0.5 ? 0 : 1 }); this.effects.spray(5, x, 0.3, z, rgb('#ff5a8a'), 4);
+    this.spikes.push({ x, z, age: 0, life: 1.1, turn: Math.random() * TAU, hue: Math.random() < 0.5 ? 0 : 1 }); this.effects.spray(5, x, 0.3, z, RUBY, 4);
     if (dist2d(x, z, this.hero.x, this.hero.z) < 0.95 + this.hero.r) this.hurtHero(damage, owner);
   }
   leaveGlass(x, z, damage) { const last = this.glass[this.glass.length - 1]; if (!last || dist2d(last.x, last.z, x, z) > 0.8) this.glass.push({ x, z, damage, age: 0, tick: 0 }); }
@@ -131,10 +131,10 @@ class Combat {
       if (s.look === 'arrow') { pen.save().move(s.x, s.y, s.z).yaw(s.dir).pitch(Math.PI / 2).style(0, 0, 0.02).put('tube', 0, -0.1, 0, 0.035, 0.42, 0.035, rgb('#ffe9c8')).put('cone', 0, 0.3, 0, 0.09, 0.28, 0.09, rgb('#ff5a7a'), 2.2).put('ear', 0, -0.5, 0, 0.14, 0.3, 0.3, rgb('#2156e8')).back(); e.sprite('glow', s.x, s.y, s.z, 0.6, s.color, 0.8); }
       else { pen.save().move(s.x, s.y, s.z).yaw(t * 12).style(0, 0, 0.02).mat('crystal').put('gem', 0, 0, 0, 0.17, 0.26, 0.17, s.color, 1.8).back(); pen.mat('matte'); e.sprite('glow', s.x, s.y, s.z, 0.85, s.color, 1.2); }
     }
-    for (const w of this.waves) { const k = w.age / w.life; e.decal('shock', w.x, 0.1, w.z, w.reach * easeOut(k) / 0.86, rgb('#ff3d72'), { t: k * 0.6, power: 3 }); }
-    for (const s of this.spikes) { const k = s.age / s.life, up = k < 0.15 ? easeBack(k / 0.15) : 1 - smooth01((k - 0.7) / 0.3); pen.save().move(s.x, 0, s.z).yaw(s.turn).style(0, 0, 0.03).mat('crystal').put('spire', 0, -0.1, 0, 0.42, 2.1 * up, 0.42, rgb(s.hue ? '#ff3d72' : '#b04bff'), 0.8).put('spire', 0.35, -0.1, 0.1, 0.26, 1.3 * up, 0.26, rgb('#ff3d72'), 0.8).back(); pen.mat('matte'); }
+    for (const w of this.waves) { const k = w.age / w.life; e.decal('shock', w.x, 0.1, w.z, w.reach * easeOut(k) / 0.86, rgb('#ff3a2e'), { t: k * 0.6, power: 2.4, solid: 0.5 }); }
+    for (const s of this.spikes) { const k = s.age / s.life, up = k < 0.15 ? easeBack(k / 0.15) : 1 - smooth01((k - 0.7) / 0.3); pen.save().move(s.x, 0, s.z).yaw(s.turn).style(0, 0, 0.03).mat('crystal').put('spire', 0, -0.1, 0, 0.42, 2.1 * up, 0.42, s.hue ? RUBY : rgb('#8c0a30'), 0.5).put('spire', 0.35, -0.1, 0.1, 0.26, 1.3 * up, 0.26, RUBY, 0.5).back(); pen.mat('matte'); }
     for (const c of this.falling) { const k = c.age / c.life, y = 9 * (1 - k), x = c.x + 3 * (1 - k), z = c.z - 2 * (1 - k); pen.save().move(x, y + 0.6, z).yaw(k * 5).pitch(0.4).style(0, 0, 0.03).mat('crystal').put('gem', 0, 0, 0, 0.5, 0.95, 0.5, c.color, 1.6).back(); pen.mat('matte'); e.sprite('glow', x, y + 0.6, z, 1.7, c.color, 1.1); e.spawn({ kind: 'glow', x, y: y + 0.7, z, size: 0.6, life: 0.3, color: c.color, power: 1.2 }); this.lights.push({ x, y, z, radius: 7, color: c.color, power: 5, priority: 5 }); }
-    for (const r of this.rocks) { const k = r.age / r.life; pen.save().move(lerp(r.x, r.tx, k), lerp(r.y, 0.3, k) + Math.sin(k * Math.PI) * 3, lerp(r.z, r.tz, k)).yaw(k * 9).pitch(k * 7).style(0, 0, 0.03).put('rock', 0, 0, 0, 0.48, 0.48, 0.48, rgb('#8f98cc')).back(); }
+    for (const r of this.rocks) { const k = r.age / r.life; pen.save().move(lerp(r.x, r.tx, k), lerp(r.y, 0.3, k) + Math.sin(k * Math.PI) * 3, lerp(r.z, r.tz, k)).yaw(k * 9).pitch(k * 7).style(0, 0, 0.03).put('rock', 0, 0, 0, 0.48, 0.48, 0.48, rgb('#7c828f')).back(); }
     for (const g of this.glass) { e.decal('disc', g.x, 0.05, g.z, 0.9, rgb('#ff8a2a'), { power: 1.3 * (1 - g.age / 2.2) }); if (Math.random() < 0.25) e.spawn({ kind: 'flame', x: g.x, y: 0.4, z: g.z, vy: 1.4, size: 0.4, life: 0.4, color: rgb('#ff7a1f'), power: 1.5 }); }
   }
 }

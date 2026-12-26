@@ -91,7 +91,7 @@ class Hero {
     this.poolTick -= dt;
     if (this.poolTick > 0) return;
     this.poolTick = 0.5;
-    if (game.floor.theme.pool === 'lava') game.hurtHero(6 + game.floor.theme.level, { name: 'molten glass', x: this.x, z: this.z });
+    if (game.floor.theme.pool === 'lava') game.hurtHero(6 + game.floor.theme.level, { name: game.floor.theme.hazard, x: this.x, z: this.z });
     else { this.vx *= 0.4; this.vz *= 0.4; game.effects.puff(this.x, 0.2, this.z, [0.3, 0.7, 0.8], 3, 0.25); }
   }
   drink(game, kind) {
@@ -103,23 +103,23 @@ class Hero {
 
   draw(pen, game) {
     const t = game.time, gear = this.gear, pace = clamp(Math.hypot(this.vx, this.vz) / 6, 0, 1.4), step = Math.sin(this.walk) * pace, bob = Math.abs(Math.cos(this.walk)) * 0.07 * pace;
-    const plate = gear.armor ? mixRgb(rgb('#d6daf4'), RARITIES[gear.armor.rarity].rgb, gear.armor.rarity * 0.11) : rgb('#e4e6fa'), gold = rgb('#ffbf3f'), red = rgb('#ee2747'), dark = rgb('#2b2550'), skin = rgb('#ffcf9f');
-    const helm = gear.helm ? mixRgb(rgb('#d9def6'), RARITIES[gear.helm.rarity].rgb, 0.1 + gear.helm.rarity * 0.08) : rgb('#d3d8f2'), kind = this.weaponKind();
+    const plate = gear.armor ? mixRgb(rgb('#eceef2'), RARITIES[gear.armor.rarity].rgb, gear.armor.rarity * 0.11) : rgb('#eef0f4'), gold = rgb('#ffbf3f'), red = rgb('#e0142a'), dark = rgb('#2a2b33'), skin = rgb('#ffcf9f');
+    const helm = gear.helm ? mixRgb(rgb('#eef0f5'), RARITIES[gear.helm.rarity].rgb, 0.1 + gear.helm.rarity * 0.08) : rgb('#e6e9f0'), kind = this.weaponKind();
     const s = clamp(this.swing / this.swingTime, 0, 1), swinging = this.swing < this.swingTime + 0.12;
     pen.save().move(this.x, bob, this.z).pitch(CAMERA_LEAN).yaw(this.face).size(1.28).style(this.flash * 5, 0.75, 0.034);
     if (this.dashTime > 0) pen.pitch(0.5);
     for (const side of [-1, 1]) {
       const swingLeg = step * side * 0.32;
-      pen.put('soft', side * 0.16, 0.34, swingLeg * 0.5, 0.115, 0.2, 0.13, dark).mat('metal').put('soft', side * 0.17, 0.13, swingLeg + 0.05, 0.145, 0.14, 0.21, gear.boots ? mixRgb(gold, RARITIES[gear.boots.rarity].rgb, 0.45) : rgb('#c9cbe6')).mat('matte');
+      pen.put('soft', side * 0.16, 0.34, swingLeg * 0.5, 0.115, 0.2, 0.13, dark).mat('metal').put('soft', side * 0.17, 0.13, swingLeg + 0.05, 0.145, 0.14, 0.21, gear.boots ? mixRgb(gold, RARITIES[gear.boots.rarity].rgb, 0.45) : rgb('#cfd2da')).mat('matte');
     }
     pen.save().move(0, 0.5, 0).pitch(pace * 0.16).yaw(swinging ? lerp(0.45, -0.5, easeOut(s)) * (kind === 'lance' ? 0.6 : 1) : 0);
     pen.put('skirt', 0, -0.13, 0, 0.36, 0.3, 0.3, red);
     pen.mat('metal').put('soft', 0, 0.3, 0, 0.33, 0.31, 0.25, plate).put('soft', 0, 0.06, 0, 0.3, 0.06, 0.25, gold).put('gem', 0, 0.36, 0.25, 0.09, 0.13, 0.06, rgb('#26d8ff'), 1.6).mat('matte');
-    pen.save().move(0, 0.56, -0.21).pitch(-0.18 - pace * 0.62 - Math.sin(t * 5 + this.walk) * 0.05).put('drape', 0, 0, 0, 0.45, 0.98, 0.5, red).back();
+    this.drawCloak(pen, t, pace, red);
     // Head: a white helm with a gold crest, a lit visor and a red plume.
     pen.save().move(0, 0.93, 0.02).pitch(-0.16 - pace * 0.08);
     pen.put('soft', 0, -0.06, 0.05, 0.25, 0.2, 0.25, skin).mat('metal').put('dome', 0, 0.0, -0.01, 0.35, 0.36, 0.36, helm).put('soft', 0, -0.03, -0.09, 0.345, 0.2, 0.28, helm).put('ring', 0, 0.02, -0.01, 0.35, 0.36, 0.36, gold);
-    pen.mat('matte').put('soft', 0, -0.06, 0.24, 0.21, 0.085, 0.08, rgb('#1b1436'));
+    pen.mat('matte').put('soft', 0, -0.06, 0.24, 0.21, 0.085, 0.08, rgb('#15161b'));
     for (const e of [-1, 1]) pen.put('pebble', e * 0.09, -0.055, 0.31, 0.042, 0.06, 0.03, rgb('#6ff2ff'), 3);
     pen.mat('metal'); for (const e of [-1, 1]) pen.save().move(e * 0.33, 0.1, -0.02).roll(e * 0.9).yaw(e > 0 ? 0.5 : Math.PI - 0.5).put('ear', 0, 0, 0, 0.32, 0.4, 0.5, gold).back();
     pen.mat('matte').save().move(0, 0.34, 0.12).pitch(-0.9 - pace * 0.25 + Math.sin(t * 6) * 0.04).put('horn', 0, 0, 0, 0.55, 0.62, 0.55, red).put('horn', 0, -0.02, -0.12, 0.45, 0.5, 0.45, rgb('#ff5a4d')).back();
@@ -130,8 +130,28 @@ class Hero {
     pen.back().back();
     const shade = this.flash > 0 ? 0.4 : 0.55;
     game.effects.decal('shade', this.x, 0.025, this.z, 0.75, [0, 0, 0], { solid: shade });
-    game.effects.decal('ring', this.x, 0.045, this.z, 0.82, rgb('#5fe8ff'), { power: 0.42 });
+    game.effects.decal('ring', this.x, 0.045, this.z, 0.95, rgb('#fff2d0'), { power: 0.4 });
+    this.drawOrbit(pen, game);
     if (this.perk('aegis') && this.aegis <= 0) game.effects.sprite('ring', this.x, 0.95, this.z, 1.15, RARITIES[4].rgb, 0.5);
+  }
+  // The forked cloak: a collar and two long tails that split apart and stream behind.
+  drawCloak(pen, t, pace, red) {
+    const deep = rgb('#a00f22');
+    pen.put('soft', 0, 0.58, -0.14, 0.37, 0.1, 0.17, red);
+    for (const e of [-1, 1]) {
+      const wave = Math.sin(t * 4.2 + this.walk + e) * 0.07;
+      pen.save().move(e * 0.17, 0.6, -0.22).pitch(-0.62 - pace * 0.5 + wave).roll(e * (0.34 + pace * 0.1)).put('drape', 0, 0, 0, 0.31, 1.3, 0.5, red).move(0, -1.22, -0.16).pitch(-0.25 + wave).put('cone', 0, 0.06, -0.04, 0.3, -0.62, 0.07, deep).back();
+    }
+  }
+  // Three crystals circle in an arc behind the shoulders; they flare when a skill is cast.
+  drawOrbit(pen, game) {
+    const t = game.time, aqua = rgb('#46dcff'), cast = this.castPose > 0 ? 0.7 : 0;
+    pen.save().move(this.x, 0, this.z).pitch(CAMERA_LEAN).yaw(this.face).size(1.28).style(0, 0, 0.034).mat('crystal');
+    for (let i = -1; i <= 1; i++) {
+      const a = i * 0.72 + Math.sin(t * 1.3) * 0.16, y = 1.28 + Math.sin(t * 2.2 + i * 2) * 0.07 + (i ? 0 : 0.24);
+      pen.save().move(Math.sin(a) * 0.98, y, -Math.cos(a) * 0.72).yaw(t * 1.5 + i).put('gem', 0, 0, 0, 0.13, 0.29, 0.13, aqua, 0.55 + cast).back();
+    }
+    pen.back(); pen.style(); game.lights.push({ x: this.x - Math.sin(this.face) * 0.8, y: 1.7, z: this.z - Math.cos(this.face) * 0.8, radius: 2.6, color: aqua, power: 0.5 + cast });
   }
   drawArms(pen, kind, s, swinging, step, t, plate, skin) {
     const right = this.gear.weapon.rarity, two = kind === 'fangs';
@@ -142,10 +162,10 @@ class Hero {
       else if (swinging && kind === 'wand') pen.pitch(1.0 - Math.sin(s * Math.PI) * 0.35);
       else if (swinging) { const k = easeOut(s * 1.3), flip = (this.combo === 1) !== (e > 0) ? -1 : 1; pen.yaw(flip * lerp(-1.5, 1.7, k)).pitch(1.32); }
       else if (this.castPose > 0) pen.pitch(2.6); else pen.pitch(kind === 'wand' ? 0.25 : 0.62 - step * 0.3).roll(e * 0.22);
-      pen.put('tube', 0, 0.16, 0, 0.075, 0.17, 0.075, rgb('#3d3570')).mat('metal').put('ball', 0, 0.36, 0, 0.115, 0.12, 0.115, plate).mat('matte');
+      pen.put('tube', 0, 0.16, 0, 0.075, 0.17, 0.075, rgb('#3a3b45')).mat('metal').put('ball', 0, 0.36, 0, 0.115, 0.12, 0.115, plate).mat('matte');
       pen.save().move(0, 0.38, 0.03); if (!swinging) pen.pitch(kind === 'lance' ? -0.5 : 0.1); drawWeapon(pen, kind, right, t); pen.back();
       pen.back();
     }
-    if (!two) pen.save().move(0.4, 0.42, 0.02).pitch(this.castPose > 0 ? 2.5 : -0.3 + step * 0.5).roll(0.25).put('tube', 0, -0.13, 0, 0.075, 0.16, 0.075, rgb('#3d3570')).mat('metal').put('ball', 0, -0.32, 0.02, 0.115, 0.12, 0.115, plate).mat('matte').back();
+    if (!two) pen.save().move(0.4, 0.42, 0.02).pitch(this.castPose > 0 ? 2.5 : -0.3 + step * 0.5).roll(0.25).put('tube', 0, -0.13, 0, 0.075, 0.16, 0.075, rgb('#3a3b45')).mat('metal').put('ball', 0, -0.32, 0.02, 0.115, 0.12, 0.115, plate).mat('matte').back();
   }
 }

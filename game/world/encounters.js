@@ -13,6 +13,11 @@ function rollWave(floor, room, rng, share) {
   return kinds;
 }
 
+// A chest never lands in a doorway.
+function chestSpot(game, room) {
+  let spot; for (let i = 0; i < 20; i++) { spot = spawnSpot(game.floor, room, game.hero, game.rng, 0, 1); if (Object.values(room.gates).every((g) => dist2d(spot.x, spot.z, g.x, g.z) > 3.4)) break; }
+  return spot;
+}
 function spawnSpot(floor, room, hero, rng, i, n) {
   for (let tries = 0; tries < 40; tries++) {
     const a = (i + rng.next()) / n * TAU, k = rng.range(0.45, 0.95), x = room.cx + Math.sin(a) * (room.w / 2 - 1.8) * k, z = room.cz + Math.cos(a) * (room.d / 2 - 1.6) * k;
@@ -75,7 +80,7 @@ function winRoom(game, room) {
   const h = game.hero; h.heal(h.stats.maxHp * 0.08); h.mp = Math.min(h.stats.maxMp, h.mp + h.stats.maxMp * 0.3);
   if (room.holdsKey) game.drops.push(makeDrop(room.holdsKey === 'gold' ? 'keyGold' : 'keyViolet', room.cx, room.cz, { vx: 0, vz: 0 }));
   if (room.kind === 'portal') { room.things.find((t) => t.kind === 'portal').asleep = false; game.banner('The portal wakes', 'Step through when you are ready'); }
-  else { game.banner('Room cleared', room.holdsKey ? 'A key gleams on the rosette' : '', 1.3); if (room.kind === 'elite' || game.rng.chance(0.55)) { const spot = spawnSpot(game.floor, room, h, game.rng, 0, 1); addThing(room, 'chest', spot.x, spot.z, { rarity: room.kind === 'elite' ? 3 : 1, loot: 1 }); } }
+  else { game.banner('Room cleared', room.holdsKey ? 'A key gleams in the middle of the room' : '', 1.3); if (room.kind === 'elite' || game.rng.chance(0.55)) { const spot = chestSpot(game, room); addThing(room, 'chest', spot.x, spot.z, { rarity: room.kind === 'elite' ? 3 : 1, loot: 1 }); } }
 }
 
 // Which room the hero stands in, which gates are shut, and what has been seen of the floor.

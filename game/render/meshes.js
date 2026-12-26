@@ -77,7 +77,8 @@ function buildLathe(profile, sides, faceted) {
 
 // A flat outline given thickness along Z; `edge` narrows the rim to a cutting bevel.
 function buildPlate(points, depth, edge) {
-  const m = new MeshBuilder();
+  const m = new MeshBuilder(), area = points.reduce((sum, p, i) => { const q = points[(i + 1) % points.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0);
+  if (area < 0) points = [...points].reverse();
   let cx = 0, cy = 0;
   for (const p of points) { cx += p[0] / points.length; cy += p[1] / points.length; }
   const n = points.length;
@@ -164,6 +165,23 @@ function buildRock(seed) {
   return m.finish();
 }
 
+// A geode split into `sets` meshes: every facet stands alone with a bevelled rim, so a set can be missing.
+function buildFacetSets(sets) {
+  const t = (1 + Math.sqrt(5)) / 2, unit = (p) => { const l = Math.hypot(...p); return p.map((q) => q / l); }, mid = (a, b) => unit([a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
+  const v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(unit);
+  const f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  const builders = Array.from({ length: sets }, () => new MeshBuilder()), toward = (p, c, k, lift) => p.map((q, i) => (c[i] + (q - c[i]) * k) * lift);
+  let n = 0;
+  for (const [a, b, c] of f) {
+    const A = v[a], B = v[b], C = v[c], ab = mid(A, B), bc = mid(B, C), ca = mid(C, A);
+    for (const tri of [[A, ab, ca], [ab, B, bc], [ca, bc, C], [ab, bc, ca]]) {
+      const heart = [0, 1, 2].map((i) => (tri[0][i] + tri[1][i] + tri[2][i]) / 3), rim = tri.map((p) => toward(p, heart, 0.96, 0.985)), top = tri.map((p) => toward(p, heart, 0.78, 1.035)), m = builders[(n++ * 7) % 11 % sets];
+      m.tri(...top); for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; m.quad(rim[i], rim[j], top[j], top[i]); }
+    }
+  }
+  return builders.map((m) => m.finish());
+}
+
 // A cape or banner: a sheet that flares toward the hem and hangs from its top edge.
 function buildDrape() {
   const m = new MeshBuilder(), W = 8, H = 6;
@@ -179,7 +197,9 @@ function buildDrape() {
 }
 
 function buildMeshLibrary() {
+  const facets = buildFacetSets(4);
   return {
+    facets0: facets[0], facets1: facets[1], facets2: facets[2], facets3: facets[3],
     ball: buildBall(20, 14, 1),
     soft: buildBall(24, 16, 0.42),
     pebble: buildBall(10, 7, 1),

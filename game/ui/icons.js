@@ -30,6 +30,7 @@ const ICON_ART = {
   home: [['*', 'M32 4L60 30L52 30L52 58L12 58L12 30L4 30Z'], ['#ffffff', 'M26 38L38 38L38 58L26 58Z']],
   heart: [['*', 'M32 58C10 42 4 30 6 20C9 6 26 4 32 18C38 4 55 6 58 20C60 30 54 42 32 58Z'], ['#ffffff', 'M14 20C16 13 22 13 25 17C20 18 18 22 18 28C14 26 13 24 14 20Z']],
   mana: [['*', 'M32 2C44 20 54 30 54 42C54 54 44 62 32 62C20 62 10 54 10 42C10 30 20 20 32 2Z'], ['#ffffff', 'M22 36C18 44 22 52 28 54C24 48 22 44 22 36Z']],
+  facet: [['*', 'M32 2L58 17L58 47L32 62L6 47L6 17Z'], ['#ffffff', 'M32 9L48 19L32 29L16 19Z'], ['#7a0a1c', 'M32 35L50 25L50 44L32 55Z']],
   prism: [['*', 'M32 6L56 50L8 50Z'], ['#ffffff', 'M32 16L38 46L18 46Z'], ['#ffd23d', 'M44 28L62 22L62 28L46 32Z'], ['#ff4f7a', 'M46 32L62 32L62 38L49 37Z']],
   shut: [['#ffffff', 'M20 26L20 18C20 6 44 6 44 18L44 26L38 26L38 19C38 13 26 13 26 19L26 26Z'], ['*', 'M10 26L54 26L54 58L10 58Z'], ['#1a1030', 'M29 36L35 36L37 50L27 50Z']],
 };
@@ -41,7 +42,7 @@ function iconCanvas(name, tint = '#8fe6ff') {
   const c = document.createElement('canvas'); c.width = c.height = 104;
   const g = c.getContext('2d'); g.scale(104 / 76, 104 / 76); g.translate(6, 6); g.lineJoin = 'round';
   const art = (ICON_ART[name] || ICON_ART.star).map(([fill, d]) => [fill === '*' ? tint : fill, new Path2D(d)]);
-  g.strokeStyle = '#0d0720'; g.lineWidth = 7; for (const [, p] of art) g.stroke(p);
+  g.strokeStyle = '#0f1013'; g.lineWidth = 7; for (const [, p] of art) g.stroke(p);
   for (const [fill, p] of art) {
     g.fillStyle = fill; g.fill(p, 'evenodd'); g.save(); g.clip(p, 'evenodd');
     const sheen = g.createLinearGradient(0, 0, 40, 64); sheen.addColorStop(0, 'rgba(255,255,255,.45)'); sheen.addColorStop(0.45, 'rgba(255,255,255,0)'); sheen.addColorStop(1, 'rgba(20,5,60,.42)');
@@ -56,8 +57,8 @@ function itemIcon(item) { return iconUrl(item.slot === 'weapon' ? item.kind : it
 // The hero's portrait for the health panel: white helm, lit visor, red plume.
 function drawPortrait(canvas, hurt) {
   const g = canvas.getContext('2d'), w = canvas.width; g.setTransform(w / 100, 0, 0, w / 100, 0, 0); g.clearRect(0, 0, 100, 100); g.lineJoin = 'round';
-  const back = g.createRadialGradient(50, 40, 5, 50, 50, 70); back.addColorStop(0, hurt ? '#ff5a78' : '#5a6cff'); back.addColorStop(1, '#1a0f45'); g.fillStyle = back; g.fillRect(0, 0, 100, 100);
-  const part = (fill, d, line = 3.5) => { const p = new Path2D(d); g.strokeStyle = '#120a2a'; g.lineWidth = line; g.stroke(p); g.fillStyle = fill; g.fill(p); };
+  const back = g.createRadialGradient(50, 40, 5, 50, 50, 70); back.addColorStop(0, hurt ? '#ff5a78' : '#7d93a3'); back.addColorStop(1, '#1c2228'); g.fillStyle = back; g.fillRect(0, 0, 100, 100);
+  const part = (fill, d, line = 3.5) => { const p = new Path2D(d); g.strokeStyle = '#121316'; g.lineWidth = line; g.stroke(p); g.fillStyle = fill; g.fill(p); };
   part('#ee2747', 'M52 14C70 -2 98 8 96 34C90 22 80 22 66 28Z'); part('#ff5a4d', 'M50 16C62 4 82 6 86 20C76 16 66 20 60 28Z');
   part('#c71d3f', 'M8 100C10 82 24 76 50 76C76 76 90 82 92 100Z'); part('#dfe3fb', 'M14 88C20 74 34 74 40 84L36 100L10 100ZM86 88C80 74 66 74 60 84L64 100L90 100Z'); part('#ffbf3f', 'M36 82L64 82L58 96L42 96Z');
   part('#f4f4ff', 'M20 52C18 24 34 14 50 14C66 14 82 24 80 52L76 76L60 84L40 84L24 76Z'); part('#cfd4f4', 'M62 18C76 24 82 36 80 52L76 76L64 82C70 60 70 36 62 18Z', 0.01);

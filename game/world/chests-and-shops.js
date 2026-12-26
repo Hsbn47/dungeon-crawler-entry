@@ -89,7 +89,7 @@ function drawThing(pen, t, game) {
     if (!t.used) { lightPillar(game, t.x, t.z, c, 0.7); e.decal('rune', t.x, 0.045, t.z, 1.35, c, { power: 1.1, turn: time * 0.4 }); }
     game.lights.push({ x: t.x, y: 1.3, z: t.z + 0.5, radius: 5, color: c, power: t.used ? 1.2 : 3 });
   } else if (t.kind === 'rack' || t.kind === 'stall') {
-    pen.put('soft', 0, 0.22, 0, 0.55, 0.24, 0.55, rgb('#6f679e')).mat('metal').put('tube', 0, 0.46, 0, 0.5, 0.05, 0.5, rgb('#ffc34d')).mat('matte');
+    pen.put('soft', 0, 0.22, 0, 0.55, 0.24, 0.55, game.floor.theme.stone[0]).mat('metal').put('tube', 0, 0.46, 0, 0.5, 0.05, 0.5, rgb('#ffc34d')).mat('matte');
     if (t.item || t.goods) {
       pen.move(0, 0.95 + Math.sin(time * 2 + t.x) * 0.06, 0).yaw(time * 1.2);
       if (t.goods) pen.mat('crystal').put('ball', 0, 0, 0, 0.27, 0.27, 0.27, rgb(t.goods === 'hp' ? '#ff4a6a' : '#4a8aff'), 0.9).mat('metal').put('tube', 0, 0.3, 0, 0.1, 0.1, 0.1, rgb('#ffd98a')).mat('matte');
@@ -97,10 +97,10 @@ function drawThing(pen, t, game) {
       const c = t.item ? RARITIES[t.item.rarity].rgb : rgb('#8fd8ff'); e.sprite('glow', t.x, 1.2, t.z, 1.2, c, 0.45); game.lights.push({ x: t.x, y: 1.4, z: t.z, radius: 3.4, color: c, power: 1.5 });
     }
   } else if (t.kind === 'altar') {
-    pen.put('tube', 0, 0.16, 0, 1.0, 0.17, 1.0, rgb('#7a6fb4')).put('tube', 0, 0.42, 0, 0.72, 0.14, 0.72, rgb('#978bd2')).mat('metal').put('ring', 0, 0.56, 0, 0.66, 0.6, 0.66, rgb('#ffc34d')).mat('crystal');
+    pen.put('tube', 0, 0.16, 0, 1.0, 0.17, 1.0, game.floor.theme.stone[0]).put('tube', 0, 0.42, 0, 0.72, 0.14, 0.72, game.floor.theme.stone[1]).mat('metal').put('ring', 0, 0.56, 0, 0.66, 0.6, 0.66, rgb('#ffc34d')).mat('crystal');
     const k = t.used ? 0.15 : 1; pen.move(0, 1.75 + Math.sin(time * 1.6) * 0.12, 0).yaw(time * 0.8);
-    pen.put('gem', 0, 0, 0, 0.42, 0.85, 0.42, rgb('#c36bff'), 1.0 * k); for (let i = 0; i < 4; i++) pen.save().yaw(i / 4 * TAU + time).put('gem', 0, 0, 0.85, 0.12, 0.24, 0.12, rgb(i % 2 ? '#38d8ff' : '#ff6ad8'), 1.3 * k).back();
-    pen.mat('matte'); e.sprite('glow', t.x, 1.8, t.z, 2.4, rgb('#b45cff'), 0.7 * k); e.decal('rune', t.x, 0.05, t.z, 2.4, rgb('#c36bff'), { power: 1.2 * k, turn: time * 0.3 }); game.lights.push({ x: t.x, y: 2, z: t.z, radius: 8, color: rgb('#b45cff'), power: 4 * k + 0.4 });
+    pen.put('gem', 0, 0, 0, 0.42, 0.85, 0.42, rgb('#fff0c0'), 0.8 * k); for (let i = 0; i < 4; i++) pen.save().yaw(i / 4 * TAU + time).put('gem', 0, 0, 0.85, 0.12, 0.24, 0.12, game.floor.theme.glass[i % 2], 0.9 * k).back();
+    pen.mat('matte'); e.sprite('glow', t.x, 1.8, t.z, 2.0, rgb('#ffe9b0'), 0.4 * k); e.decal('rune', t.x, 0.05, t.z, 2.4, rgb('#ffe2a0'), { power: 0.7 * k, turn: time * 0.3 }); game.lights.push({ x: t.x, y: 2, z: t.z, radius: 8, color: rgb('#ffe9b0'), power: 3 * k + 0.4 });
   } else if (t.kind === 'spring') {
     const c = rgb('#45ffb0'), k = t.used ? 0.2 : 1;
     pen.put('ring', 0, 0.3, 0, 1.25, 2.4, 1.25, rgb('#7fa3a8')).put('tube', 0, 0.12, 0, 1.3, 0.14, 1.3, rgb('#6b8a96')).mat('crystal').put('tube', 0, 0.34, 0, 1.12, 0.05, 1.12, c, 0.5 * k).put('spire', 0, 0.3, 0, 0.28, 1.7, 0.28, c, 0.9 * k).mat('matte');
@@ -110,16 +110,17 @@ function drawThing(pen, t, game) {
   pen.back(); pen.mat('matte');
 }
 
-// A standing arch of horned stone round a whirl of light: the way down to the next floor.
+// A standing arch round a whirl of light, built of whatever the floor is built of: the way down.
 function drawPortal(pen, t, game) {
-  const time = game.time, e = game.effects, [a, b] = game.floor.theme.glass, open = t.asleep ? 0.8 : Math.min(1, 0.8 + (t.age += 1 / 60) * 0.4);
-  pen.put('soft', 0, 0.12, 0, 1.9, 0.14, 0.75, rgb('#6a5f9c')).put('soft', 0, 0.3, -0.05, 1.6, 0.12, 0.55, rgb('#8a7fc0'));
+  const { theme } = game.floor, time = game.time, e = game.effects, [dark, pale] = theme.arch, [a, b] = theme.glass, open = t.asleep ? 0.8 : Math.min(1, 0.8 + (t.age += 1 / 60) * 0.4);
+  pen.put('soft', 0, 0.12, 0, 2.1, 0.14, 0.85, dark).put('soft', 0, 0.3, -0.05, 1.75, 0.12, 0.6, pale);
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 4; i++) { const u = i / 3; pen.save().move(s * (1.45 + Math.sin(u * 2.2) * 0.28), 0.6 + i * 0.68, -0.1).roll(s * (0.12 - u * 0.5)).put('rock', 0, 0, 0, 0.36 - u * 0.05, 0.42, 0.36, rgb(i % 2 ? '#8a7fc0' : '#6f649f')).back(); }
-    pen.mat('crystal').save().move(s * 1.25, 3.0, -0.1).roll(-s * 0.75).put('spire', 0, 0, 0, 0.26, 1.2, 0.26, s < 0 ? a : b, 1.2).back().mat('matte');
+    for (let i = 0; i < 6; i++) { const u = i / 5; pen.save().move(s * (1.62 + Math.sin(u * 2.4) * 0.22 - Math.max(0, u - 0.62) * 2.5), 0.6 + i * 0.62 - Math.max(0, u - 0.7) * 0.6, -0.1).roll(s * (0.1 + u * u * 1.0)).put('rock', 0, 0, 0, 0.42 - u * 0.05, 0.46, 0.42, i % 2 ? pale : dark).back(); }
+    pen.mat('crystal').save().move(s * 1.75, 2.6, -0.1).roll(-s * 0.75).put('spire', 0, 0, 0, 0.24, 1.3, 0.24, a, 0.6).back().mat('matte');
   }
-  e.decal('portal', t.x, 1.9, t.z, 1.55 * easeBack(open), a, { upright: true, power: 1.25 }); e.decal('portal', t.x, 1.9, t.z + 0.03, 1.1 * open, b, { upright: true, power: 1.1, turn: 0 });
-  e.decal('disc', t.x, 0.06, t.z + 1, 2.6, a, { power: 0.45 }); e.sprite('glow', t.x, 1.9, t.z + 0.1, 2.6, a, 0.16);
-  if (Math.random() < (t.asleep ? 0.25 : 0.7)) { const q = Math.random() * TAU; e.spawn({ kind: 'star', x: t.x + Math.cos(q) * 1.6, y: 1.9 + Math.sin(q) * 1.6, z: t.z + 0.2, vx: -Math.cos(q) * 1.8, vy: -Math.sin(q) * 1.8, vz: 0.6, life: 0.7, size: 0.2, color: Math.random() < 0.5 ? a : b, power: 2.6, drag: 0.1 }); }
-  game.lights.push({ x: t.x, y: 2, z: t.z + 1.2, radius: 8, color: a, power: 3 * open, priority: 4 });
+  pen.mat('crystal').put('gem', 0, 4.05, 0, 0.42, 0.62, 0.42, b, 0.7).mat('matte');
+  e.decal('portal', t.x, 2.0, t.z, 1.62 * easeBack(open), a, { upright: true, power: 0.95 }); e.decal('portal', t.x, 2.0, t.z + 0.03, 1.05 * open, b, { upright: true, power: 0.85, turn: 0 });
+  e.decal('disc', t.x, 0.06, t.z + 1, 2.6, a, { power: 0.3 });
+  if (Math.random() < (t.asleep ? 0.2 : 0.6)) { const q = Math.random() * TAU; e.spawn({ kind: 'star', x: t.x + Math.cos(q) * 1.6, y: 2 + Math.sin(q) * 1.6, z: t.z + 0.2, vx: -Math.cos(q) * 1.8, vy: -Math.sin(q) * 1.8, vz: 0.6, life: 0.7, size: 0.18, color: Math.random() < 0.5 ? a : b, power: 2.2, drag: 0.1 }); }
+  game.lights.push({ x: t.x, y: 2, z: t.z + 1.2, radius: 8, color: a, power: 2.4 * open, priority: 4 });
 }

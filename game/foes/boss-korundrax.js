@@ -2,28 +2,28 @@
 'use strict';
 
 const KORUNDRAX = {
-  name: 'Korundrax, the Light-Eater', role: 'giant boss, three phases, crystal shell', hp: 1500, damage: 30, r: 2.1, height: 6.4, xp: 400, hue: '#ff3d72', heavy: 0.02, boss: true,
+  name: 'Korundrax, the Light-Eater', role: 'giant boss, three phases, crystal shell', hp: 1500, damage: 30, r: 2.1, height: 6.4, xp: 400, hue: '#ff3a3a', heavy: 0.02, boss: true,
   attacks: { 1: ['claw', 'claw', 'spikes', 'leap'], 2: ['claw', 'spikes', 'leap', 'brood', 'claw'], 3: ['gaze', 'spikes', 'leap', 'claw', 'brood', 'gaze'] },
 
   soften(m, amount, o) {
     if (m.shell > 0) {
-      if (o.kind === 'beam' && m.shellRest <= 0) { m.shellRest = 0.35; m.shell--; m.hurtShell(o); }
+      if (o.kind === 'beam' && m.shellRest <= 0) { m.shellRest = 0.35; crackShell(m, o); m.hurtShell(); }
       o.blocked = true; return amount * 0.12;
     }
     return m.stun > 0 ? amount * 1.5 : amount;
   },
   begin(m, game) {
-    m.go('march'); m.phase = 1; m.shell = 0; m.shellRest = 0; m.wait = 1.6; m.step = 0; m.arms = 0; m.jaw = 0; m.side = 1;
+    m.go('march'); m.phase = 1; m.shell = m.shellMax = 0; m.shellRest = m.crackGlow = 0; m.wait = 1.6; m.step = 0; m.arms = 0; m.jaw = 0; m.side = 1;
     m.hurtShell = () => {
-      game.effects.shatter(m.x, 3, m.z + 1, CRYSTAL_COLORS[m.shell % 2], 30); game.audio.play('crack'); game.camera.shake(0.5);
-      if (m.shell > 0) { game.labels.float(m.x, 6, m.z, `Shell cracks! ${m.shell} left`, '#8fe9ff', 1.3); return; }
-      m.stun = 4.2; m.go('march'); game.labels.float(m.x, 6, m.z, 'SHELL SHATTERED', '#ffe27a', 1.9); game.effects.shockwave(m.x, m.z, 7, CRYSTAL_COLORS[0]); game.audio.play('nova'); game.hitStop(0.16);
+      game.effects.shatter(m.x + Math.sin(m.face) * 2, 3, m.z + Math.cos(m.face) * 2, RUBY, 34); game.audio.play('crack'); game.camera.shake(0.5);
+      if (m.shell > 0) return;
+      m.stun = 4.2; m.go('march'); game.labels.float(m.x, 6, m.z, 'SHELL SHATTERED', '#ffe27a', 1.9); game.effects.shockwave(m.x, m.z, 7, RUBY); game.audio.play('nova'); game.hitStop(0.16);
     };
   },
   think(m, game, dt) {
     const hero = game.hero, gap = m.gap(hero), share = m.hp / m.maxHp, phase = share > 0.66 ? 1 : share > 0.33 ? 2 : 3;
-    m.shellRest -= dt; m.y = Math.max(0, m.y); m.arms = damp(m.arms, 0, 6, dt); m.jaw = damp(m.jaw, 0, 5, dt);
-    if (phase !== m.phase && m.state === 'march') { m.phase = phase; m.shell = phase + 1; m.go('roar'); game.audio.play('roar', 0.6); game.camera.shake(0.9); game.banner(phase === 2 ? 'Korundrax hardens its shell' : 'Korundrax devours the light', 'Bend light through the crystals to crack it'); }
+    m.shellRest -= dt; m.crackGlow = Math.max(0, m.crackGlow - dt * 1.4); m.y = Math.max(0, m.y); m.arms = damp(m.arms, 0, 6, dt); m.jaw = damp(m.jaw, 0, 5, dt);
+    if (phase !== m.phase && m.state === 'march') { m.phase = phase; growShell(m, phase + 1); m.go('roar'); game.audio.play('roar', 0.6); game.camera.shake(0.9); game.banner(phase === 2 ? 'Korundrax hardens its shell' : 'Korundrax devours the light', 'Bend light through the crystals to crack it'); }
     if (m.state === 'march') {
       m.look(hero, dt, 2.2);
       if (gap > 4.6) m.drive(m.face, 1.5 + phase * 0.35); else m.halt();
@@ -50,7 +50,7 @@ const KORUNDRAX = {
   },
   spikes(m, game) {
     m.arms = m.t < 0.8 ? smooth01(m.t / 0.6) : -0.9; m.jaw = 0.6; const n = m.phase === 3 ? 7 : 5;
-    if (m.t < 0.8) { for (let i = 0; i < n; i++) { const a = m.dir + (i - (n - 1) / 2) * 0.36; game.effects.decal('lane', m.x + Math.sin(a) * 8.6, 0.06, m.z + Math.cos(a) * 8.6, 0.62, rgb('#ff3d72'), { turn: a, long: 10.5, t: m.t / 0.8, power: 0.7 }); } return; }
+    if (m.t < 0.8) { for (let i = 0; i < n; i++) { const a = m.dir + (i - (n - 1) / 2) * 0.36; game.effects.decal('lane', m.x + Math.sin(a) * 8.6, 0.06, m.z + Math.cos(a) * 8.6, 0.62, rgb('#ff3a2e'), { turn: a, long: 10.5, t: m.t / 0.8, power: 0.7 }); } return; }
     if (!m.done) {
       m.done = 1; game.camera.shake(0.6); game.audio.play('crack');
       for (let i = 0; i < n; i++) { const a = m.dir + (i - (n - 1) / 2) * 0.36; for (let j = 0; j < 8; j++) game.after(j * 0.05, () => game.raiseSpike(m.x + Math.sin(a) * (2.8 + j * 1.6), m.z + Math.cos(a) * (2.8 + j * 1.6), m.damage * 0.9, m)); }
@@ -70,7 +70,7 @@ const KORUNDRAX = {
     if (m.t > 1.3) KORUNDRAX.finish(m, 1.3);
   },
   gaze(m, game, dt, hero) {
-    m.jaw = 1; const reach = 20, warm = 0.9, color = rgb('#ff3d72');
+    m.jaw = 1; const reach = 20, warm = 0.9, color = rgb('#ff3a2e');
     if (m.t < warm) { m.face = turnToward(m.face, m.dir, dt * 5); game.effects.decal('lane', m.x + Math.sin(m.dir) * 10, 0.06, m.z + Math.cos(m.dir) * 10, 0.8, color, { turn: m.dir, long: 12, t: m.t / warm, power: 0.7 }); return; }
     m.dir += m.sweep * dt * 1.0; m.face = m.dir; m.tick -= dt;
     const ex = m.x + Math.sin(m.dir) * reach, ez = m.z + Math.cos(m.dir) * reach, from = [m.x + Math.sin(m.dir) * 2.3, 2.6, m.z + Math.cos(m.dir) * 2.3];
@@ -80,48 +80,50 @@ const KORUNDRAX = {
     if (m.t > warm + 2.1) KORUNDRAX.finish(m, 1.1);
   },
 
+  // Built of black hide and garnet, with a furnace behind the ribs: the only strong colour on a colourless floor.
   draw(pen, m, game) {
-    const t = game.time, hide = rgb('#3d2a86'), dark = rgb('#231450'), belly = rgb('#6a45c8'), hot = rgb('#ff2f6a'), ember = rgb('#ffb03a'), bone = rgb('#fff0d8'), cyan = CRYSTAL_COLORS[0], violet = CRYSTAL_COLORS[1];
-    const breath = Math.sin(t * 1.8) * 0.05, stride = Math.sin(m.t * 3.2) * clamp(Math.hypot(m.vx, m.vz), 0, 1) * 0.35, up = m.arms, jaw = m.jaw, limp = m.stun > 0 ? 0.35 : 0, beat = 0.8 + 0.4 * Math.sin(t * 3.4) + (m.phase - 1) * 0.5;
+    const t = game.time, hide = rgb('#3a2a30'), dark = rgb('#20181c'), belly = rgb('#6b1a26'), hot = rgb('#ff3414'), ember = rgb('#ffab2e'), bone = rgb('#f2e6cc'), garnet = rgb('#d0103a'), wine = rgb('#8c0a30');
+    drawRubyShell(pen, m, game);
+    const breath = Math.sin(t * 1.8) * 0.05, stride = Math.sin(m.t * 3.2) * clamp(Math.hypot(m.vx, m.vz), 0, 1) * 0.35, up = m.arms, jaw = m.jaw, limp = m.stun > 0 ? 0.35 : 0, beat = 0.6 + 0.25 * Math.sin(t * 3.4) + (m.phase - 1) * 0.25;
     for (const e of [-1, 1]) pen.put('soft', e * 1.15, 0.75, stride * e, 0.72, 0.8, 0.8, dark).put('soft', e * 1.2, 0.28, stride * e + 0.4, 0.82, 0.3, 1.05, hide), [-0.45, 0, 0.45].forEach((x) => pen.save().move(e * 1.2 + x, 0.2, stride * e + 1.3).pitch(1.45).put('cone', 0, 0, 0, 0.17, 0.5, 0.17, bone).back());
     pen.save().move(0, -0.3, -1.2).pitch(-1.75).put('horn', 0, 0, 0, 4.2, 3.4, 3.4, hide).back();
     pen.save().move(0, 2.1, 0).pitch(0.22 + limp + breath - Math.max(0, up) * 0.2);
     pen.put('ball', 0, 0.1, 0, 1.75 + breath, 1.45, 1.35, hide).put('ball', 0, -0.05, 0.45, 1.3, 1.15, 1.05, belly).put('ball', 0, 0.95, 0.05, 1.95, 1.0, 1.25, hide);
-    // Ribs of trapped light across the chest, and the furnace heart behind them.
-    pen.put('gem', 0, 0.55, 1.36, 0.42, 0.55, 0.22, hot, 2.4 * beat);
-    for (const e of [-1, 1]) for (let i = 0; i < 3; i++) pen.save().move(e * (0.72 + i * 0.1), 0.75 - i * 0.42, 1.16 - i * 0.03).roll(e * (0.9 - i * 0.2)).put('soft', 0, 0, 0, 0.09, 0.34, 0.1, ember, 1.5 * beat).back();
-    // Crystal mantle along the back and shoulders.
+    // The furnace heart and the ribs lit by it, laid bare whenever the shell is down.
+    if (m.shell <= 0) {
+      pen.put('gem', 0, 0.55, 1.36, 0.46, 0.6, 0.24, hot, 1.6 * beat + 0.4);
+      for (const e of [-1, 1]) for (let i = 0; i < 3; i++) pen.save().move(e * (0.72 + i * 0.1), 0.75 - i * 0.42, 1.16 - i * 0.03).roll(e * (0.9 - i * 0.2)).put('soft', 0, 0, 0, 0.09, 0.34, 0.1, ember, 1.1 * beat).back();
+    }
+    // Garnet mantle along the back and shoulders.
     pen.mat('crystal');
-    for (const [x, y, z, a, b, h, w, c] of [[-1.55, 1.3, -0.2, 0.85, 0.2, 2.1, 0.42, 0], [1.55, 1.3, -0.2, -0.85, 0.2, 2.1, 0.42, 1], [-0.85, 1.6, -0.65, 0.42, 0.55, 2.7, 0.5, 1], [0.85, 1.6, -0.65, -0.42, 0.55, 2.7, 0.5, 0], [0, 1.6, -0.95, 0, 0.72, 3.2, 0.58, 0], [-2.0, 0.9, 0.1, 1.25, 0, 1.4, 0.34, 1], [2.0, 0.9, 0.1, -1.25, 0, 1.4, 0.34, 0]]) pen.save().move(x, y, z).roll(-a).pitch(-b).put('spire', 0, 0, 0, w, h, w, c ? violet : cyan, 0.7 * beat).back();
+    for (const [x, y, z, a, b, h, w, c] of [[-1.55, 1.3, -0.2, 0.85, 0.2, 2.1, 0.42, 0], [1.55, 1.3, -0.2, -0.85, 0.2, 2.1, 0.42, 1], [-0.85, 1.6, -0.65, 0.42, 0.55, 2.7, 0.5, 1], [0.85, 1.6, -0.65, -0.42, 0.55, 2.7, 0.5, 0], [0, 1.6, -0.95, 0, 0.72, 3.2, 0.58, 0], [-2.0, 0.9, 0.1, 1.25, 0, 1.4, 0.34, 1], [2.0, 0.9, 0.1, -1.25, 0, 1.4, 0.34, 0]]) pen.save().move(x, y, z).roll(-a).pitch(-b).put('spire', 0, 0, 0, w, h, w, c ? wine : garnet, 0.35 * beat).back();
     pen.mat('matte');
     // Head.
     pen.save().move(0, 1.5, 1.05).pitch(-0.12 + limp * 0.8 - jaw * 0.3).yaw(Math.sin(t * 0.9) * 0.08);
     pen.put('soft', 0, 0.2, 0.1, 0.95, 0.68, 0.85, hide).put('soft', 0, 0.02, 0.72, 0.72, 0.36, 0.55, hide).put('soft', 0, 0.62, 0.45, 0.85, 0.16, 0.45, dark);
-    pen.save().move(0, -0.2, 0.15).pitch(0.12 + jaw * 0.6).put('soft', 0, -0.12, 0.5, 0.68, 0.2, 0.7, dark).put('soft', 0, 0.0, 0.5, 0.52, 0.08, 0.55, hot, 1.2 + jaw * 2.5);
+    pen.save().move(0, -0.2, 0.15).pitch(0.12 + jaw * 0.6).put('soft', 0, -0.12, 0.5, 0.68, 0.2, 0.7, dark).put('soft', 0, 0.0, 0.5, 0.52, 0.08, 0.55, hot, 0.8 + jaw * 1.4);
     for (let i = -3; i <= 3; i++) pen.put('cone', i * 0.18, 0.02, 1.08 - Math.abs(i) * 0.05, 0.085, 0.3, 0.085, bone);
     pen.back();
     for (let i = -3; i <= 3; i++) pen.put('cone', i * 0.19, -0.2, 1.2 - Math.abs(i) * 0.05, 0.095, -0.34, 0.095, bone);
+    if (m.shell > 0) { pen.mat('crystal'); for (const [x, z, h, a] of [[0, 0.5, 1.15, 0], [-0.42, 0.42, 0.9, 0.35], [0.42, 0.42, 0.9, -0.35]]) pen.save().move(x, 0.66, z).roll(-a).pitch(0.25).put('spire', 0, 0, 0, 0.3, h, 0.3, RUBY, 0.3).back(); pen.mat('matte'); }
     for (const e of [-1, 1]) {
-      pen.save().move(e * 0.42, 0.42, 0.86).roll(e * 0.5).put('soft', 0, 0, 0, 0.25, 0.13, 0.12, m.stun > 0 ? violet : ember, 4).back();
-      pen.save().move(e * 0.8, 0.55, 0.0).roll(e * 1.05).pitch(0.35).mat('crystal').put('horn', 0, 0, 0, 1.9, 1.75, 1.9, e < 0 ? cyan : violet, 0.8 * beat).mat('matte').back();
+      pen.save().move(e * 0.42, 0.42, 0.86).roll(e * 0.5).put('soft', 0, 0, 0, 0.25, 0.13, 0.12, m.stun > 0 ? bone : ember, 3).back();
+      pen.save().move(e * 0.8, 0.55, 0.0).roll(e * 1.05).pitch(0.35).put('horn', 0, 0, 0, 2.1, 1.95, 2.1, bone).back();
       pen.save().move(e * 0.86, 0.1, 0.35).roll(e * 1.5).put('horn', 0, 0, 0, 0.9, 0.8, 0.8, bone).back();
     }
     pen.back();
-    // Arms: raised by up > 0, driven into the floor by up < 0.
+    // Arms: raised by up > 0, driven into the floor by up < 0; the shell caps the shoulders and forearms too.
     for (const e of [-1, 1]) {
       const lead = m.state === 'claw' ? (m.hand === e ? up : up * 0.25) : up;
       pen.save().move(e * 1.95, 1.05, 0.25).pitch(-0.35 - lead * 1.55).roll(e * (0.32 + Math.max(0, lead) * 0.25));
       pen.put('ball', 0, 0, 0, 0.78, 0.74, 0.76, hide).put('soft', 0, -0.95, 0, 0.5, 0.75, 0.52, dark).put('ball', 0, -1.65, 0.05, 0.6, 0.55, 0.6, hide);
+      if (m.shell > 0) pen.mat('crystal').save().move(e * 0.22, 0.3, 0.1).roll(-e * 0.5).put('rock', 0, 0, 0, 0.95, 0.62, 0.92, RUBY, 0.2).put('spire', e * 0.1, 0.35, 0, 0.32, 1.1, 0.32, wine, 0.3).back().mat('matte');
       pen.save().move(0, -1.65, 0.1).pitch(-0.55).put('soft', 0, -0.75, 0, 0.56, 0.72, 0.56, hide).put('soft', 0, -1.5, 0.1, 0.72, 0.42, 0.68, dark);
-      pen.mat('crystal').save().move(e * 0.45, -0.7, -0.1).roll(-e * 0.8).put('spire', 0, 0, 0, 0.24, 1.0, 0.24, e < 0 ? cyan : violet, 0.6 * beat).back().mat('matte');
+      pen.mat('crystal').save().move(e * 0.45, -0.7, -0.1).roll(-e * 0.8).put('spire', 0, 0, 0, 0.24, 1.0, 0.24, wine, 0.3).back(); if (m.shell > 0) pen.put('gem', 0, -0.72, 0.5, 0.5, 0.85, 0.26, RUBY, 0.22); pen.mat('matte');
       for (let i = -1; i <= 1; i++) pen.save().move(i * 0.42, -1.75, 0.45).pitch(2.5).put('horn', 0, 0, 0, 1.15, 0.95, 1, bone).back();
       pen.back().back();
     }
     pen.back();
-    if (m.shell > 0) for (let i = 0; i < m.shell * 3; i++) { const a = i / (m.shell * 3) * TAU + t * 0.8, c = CRYSTAL_COLORS[i % 2]; pen.save().move(Math.sin(a) * 3.1, 2.4 + Math.sin(t * 2 + i) * 0.4, Math.cos(a) * 3.1).yaw(a).mat('crystal').put('gem', 0, 0, 0, 0.4, 0.8, 0.25, c, 1.6).back(); }
-    pen.mat('matte');
-    if (m.shell > 0) game.effects.sprite('ring', m.x, 3, m.z, 4.1, cyan, 0.5 + 0.2 * Math.sin(t * 6));
-    game.lights.push({ x: m.x + Math.sin(m.face) * 2.6, y: 2.8, z: m.z + Math.cos(m.face) * 2.6, radius: 9, color: hot, power: 4.5 * beat, priority: 6 }, { x: m.x, y: 5, z: m.z - 1.5, radius: 9, color: violet, power: 3, priority: 4 });
-    game.effects.decal('rune', m.x, 0.05, m.z, 4.4, hot, { power: 0.6, turn: t * 0.25 });
+    game.lights.push({ x: m.x + Math.sin(m.face) * 2.6, y: 2.8, z: m.z + Math.cos(m.face) * 2.6, radius: 6.5, color: hot, power: 1.8 * beat, priority: 6 });
   },
 };

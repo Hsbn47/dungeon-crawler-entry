@@ -1,7 +1,7 @@
 // Full-screen moments: title and controls, boon choice, character sheet, pause, victory and defeat.
 'use strict';
 
-const CONTROLS = [['W A S D', 'move'], ['Mouse', 'aim'], ['Left click', 'attack'], ['Right click', 'Comet Shard'], ['Q', 'Prism Nova'], ['R', 'Spectrum Lance (level 4)'], ['Space', 'dash through danger'], ['1 2', 'potions'], ['E', 'open, buy, use'], ['I', 'gear'], ['M', 'map'], ['Esc', 'pause']];
+const CONTROLS = [['W A S D', 'move'], ['Mouse', 'aim'], ['Left click', 'attack'], ['Right click', 'Comet Shard'], ['Q', 'Prism Nova'], ['R', 'Spectrum Lance (level 4)'], ['Space', 'dash through danger'], ['1 2', 'potions'], ['E', 'open, buy, use'], ['I', 'gear'], ['M', 'map'], ['H', 'compact view'], ['Esc', 'pause']];
 const controlsGrid = () => `<div class="cut controls">${CONTROLS.map(([k, v]) => `<span>${k.split(' ').length > 1 && k.length < 8 ? k.split(' ').map((q) => `<kbd>${q}</kbd>`).join(' ') : `<kbd>${k}</kbd>`}</span><span>${v}</span>`).join('')}</div>`;
 
 class Menus {
@@ -14,6 +14,7 @@ class Menus {
   onAction(action) {
     const g = this.game; g.audio.wake();
     if (this.choice) { if (action === 'drinkHp') this.choice(0); if (action === 'drinkMp') this.choice(1); return; }
+    if (action === 'compact') { g.hud.setCompact(); return; }
     if (action === 'map' && (g.state === 'play' || g.minimap.open)) { g.minimap.toggle(); g.state = g.minimap.open ? 'map' : 'play'; }
     else if (action === 'inventory' && (g.state === 'play' || g.state === 'gear')) { if (g.state === 'gear') this.resume('character-sheet'); else this.showGear(); }
     else if (action === 'pause') { if (g.state === 'play') this.showPause(); else if (g.state === 'paused') this.resume('pause-screen'); else if (g.state === 'gear') this.resume('character-sheet'); else if (g.state === 'map') { g.minimap.toggle(false); g.state = 'play'; } }
@@ -33,8 +34,8 @@ class Menus {
   }
   offerBoon(title, sub) {
     const g = this.game, h = g.hero, picks = offerBoons(g.rng, h.boons); g.state = 'boon'; g.input.held.attack = false;
-    const el = this.open('boon-cards', `<div class="stack"><h1>${title}</h1><p>${sub}</p><div class="row">${picks.map((k, i) => `<div class="cut boon" tabindex="0"><kbd>${i + 1}</kbd><img src="${iconUrl(BOONS[k].icon, ['#38d8ff', '#ffb93a', '#d07bff'][i])}" alt=""><h2>${BOONS[k].name}</h2><p>${BOONS[k].text}</p></div>`).join('')}</div></div>`);
-    this.choice = (i) => { const b = BOONS[picks[i]]; this.choice = null; h.boons[picks[i]] = (h.boons[picks[i]] || 0) + 1; h.recount(); if (b.now) b.now(h); g.audio.play('equip'); this.resume('boon-cards'); g.effects.healMotes(h.x, h.z, rgb('#d07bff'), 'star'); };
+    const el = this.open('boon-cards', `<div class="stack"><h1>${title}</h1><p>${sub}</p><div class="row">${picks.map((k, i) => `<div class="cut boon" tabindex="0"><kbd>${i + 1}</kbd><img src="${iconUrl(BOONS[k].icon, ['#7fd8ff', '#ffb93a', '#ff7a5c'][i])}" alt=""><h2>${BOONS[k].name}</h2><p>${BOONS[k].text}</p></div>`).join('')}</div></div>`);
+    this.choice = (i) => { const b = BOONS[picks[i]]; this.choice = null; h.boons[picks[i]] = (h.boons[picks[i]] || 0) + 1; h.recount(); if (b.now) b.now(h); g.audio.play('equip'); this.resume('boon-cards'); g.effects.healMotes(h.x, h.z, rgb('#ffe2a0'), 'star'); };
     [...el.querySelectorAll('.boon')].forEach((card, i) => card.addEventListener('click', () => this.choice && this.choice(i)));
   }
   showGear() {
@@ -61,6 +62,6 @@ function drawLogo(canvas) {
   const g = canvas.getContext('2d'), word = 'SHATTERLUME', cell = 118, tall = 178, top = 60, left = (canvas.width - word.length * cell) / 2, thick = 17; g.clearRect(0, 0, canvas.width, canvas.height); g.lineJoin = 'round';
   const bars = []; [...word].forEach((ch, i) => { for (const [x0, y0, x1, y1] of LOGO_STROKES[ch]) { const ax = left + i * cell + 12 + x0 * (cell - 26), ay = top + y0 * tall, bx = left + i * cell + 12 + x1 * (cell - 26), by = top + y1 * tall, l = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / l, uy = (by - ay) / l; bars.push({ i, ax: ax - ux * 5, ay: ay - uy * 5, bx: bx + ux * 5, by: by + uy * 5, nx: -uy * thick, ny: ux * thick, ux: ux * 13, uy: uy * 13 }); } });
   const shape = (b, half) => { g.beginPath(); if (!half) { g.moveTo(b.ax, b.ay); g.lineTo(b.ax + b.nx + b.ux, b.ay + b.ny + b.uy); g.lineTo(b.bx + b.nx - b.ux, b.by + b.ny - b.uy); g.lineTo(b.bx, b.by); g.lineTo(b.bx - b.nx - b.ux, b.by - b.ny - b.uy); g.lineTo(b.ax - b.nx + b.ux, b.ay - b.ny + b.uy); } else { const s = half; g.moveTo(b.ax, b.ay); g.lineTo(b.ax + s * b.nx + b.ux, b.ay + s * b.ny + b.uy); g.lineTo(b.bx + s * b.nx - b.ux, b.by + s * b.ny - b.uy); g.lineTo(b.bx, b.by); } g.closePath(); };
-  g.shadowColor = '#a24bff'; g.shadowBlur = 40; g.strokeStyle = '#120828'; g.lineWidth = 16; for (const b of bars) { shape(b); g.stroke(); } g.shadowBlur = 0;
-  for (const b of bars) { const t = b.i / (word.length - 1), hue = 190 + t * 95, up = b.ny < 0 || (b.ny === 0 && b.nx < 0) ? 1 : -1; shape(b, up); g.fillStyle = `hsl(${hue} 100% 82%)`; g.fill(); shape(b, -up); g.fillStyle = `hsl(${hue} 92% 58%)`; g.fill(); }
+  g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 26; g.strokeStyle = '#17120c'; g.lineWidth = 16; for (const b of bars) { shape(b); g.stroke(); } g.shadowBlur = 0;
+  for (const b of bars) { const t = b.i / (word.length - 1), hue = 48 - t * 44, up = b.ny < 0 || (b.ny === 0 && b.nx < 0) ? 1 : -1; shape(b, up); g.fillStyle = `hsl(${hue} 100% 84%)`; g.fill(); shape(b, -up); g.fillStyle = `hsl(${hue} 88% 54%)`; g.fill(); }
 }

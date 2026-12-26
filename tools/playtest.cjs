@@ -14,10 +14,11 @@ const BOT = (seed, idle, weapon, clumsy) => {
   g.newRun(seed);
   const keys = g.input.keys, steer = (dx, dz) => { keys.clear(); if (dx > 0.35) keys.add('KeyD'); if (dx < -0.35) keys.add('KeyA'); if (dz > 0.35) keys.add('KeyS'); if (dz < -0.35) keys.add('KeyW'); };
   const open = (x, z) => { const t = tileAt(g.floor, x, z); if (t === TILE.rock || t === TILE.pool) return false; if (t === TILE.gate) { const q = gateAt(g.floor, x, z); if (q && q.link.lock && g.floor.keys[q.link.lock] <= 0) return false; } return true; };
-  // Breadth-first over the whole floor, around obstacles; returns the next step from the hero toward the goal.
-  const route = (tx, tz) => {
+  // Breadth-first over the whole floor, around obstacles; returns the next step from the hero toward the goal. Urns are walked round, or broken when they fill the only way.
+  const route = (tx, tz) => { const n = search(tx, tz, true); if (n) return n; const through = search(tx, tz, false); if (through && g.room && g.room.urns.some((u) => dist2d(u.x, u.z, g.hero.x, g.hero.z) < 2.2)) { const u = g.room.urns.find((q) => dist2d(q.x, q.z, g.hero.x, g.hero.z) < 2.2); g.aimPoint = { x: u.x, z: u.z }; const p = g.camera.project(u.x, 0.7, u.z); g.input.mouse.x = p.x; g.input.mouse.y = p.y; window.botAttack = true; } return through; };
+  const search = (tx, tz, urns) => {
     const w = g.floor.w, d = g.floor.d, from = new Int32Array(w * d).fill(-1), blocked = new Uint8Array(w * d);
-    for (const r of g.floor.rooms) for (const b of [...r.blocks, ...r.urns]) for (let z = Math.floor(b.z - 2); z <= b.z + 2; z++) for (let x = Math.floor(b.x - 2); x <= b.x + 2; x++) if (dist2d(x + 0.5, z + 0.5, b.x, b.z) < b.r + 0.4) blocked[z * w + x] = 1;
+    for (const r of g.floor.rooms) for (const b of urns ? [...r.blocks, ...r.urns] : r.blocks) for (let z = Math.floor(b.z - 2); z <= b.z + 2; z++) for (let x = Math.floor(b.x - 2); x <= b.x + 2; x++) if (dist2d(x + 0.5, z + 0.5, b.x, b.z) < b.r + 0.4) blocked[z * w + x] = 1;
     const goal = Math.floor(tz) * w + Math.floor(tx), start = Math.floor(g.hero.z) * w + Math.floor(g.hero.x), queue = [goal]; from[goal] = goal; blocked[start] = blocked[goal] = 0;
     for (let i = 0; i < queue.length; i++) { const c = queue[i]; if (c === start) break; const x = c % w, z = (c - x) / w; for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (z + oz) * w + x + ox; if (from[n] < 0 && !blocked[n] && open(x + ox + 0.5, z + oz + 0.5)) { from[n] = c; queue.push(n); } } }
     if (from[start] < 0) return null; const n = from[start], x = n % w; return { x: x + 0.5, z: (n - x) / w + 0.5 };
@@ -67,7 +68,9 @@ const BOT = (seed, idle, weapon, clumsy) => {
 (async () => {
   const [runs = '3', first = '11', mode = ''] = process.argv.slice(2);
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  await Promise.all(Array.from({ length: +runs }, async (_, i) => {
+  // Four runs at a time, so a small machine is not swamped.
+  let next = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (next < +runs) await play(next++); }));
+  async function play(i) {
     const page = await browser.newPage({ viewport: { width: 320, height: 200 } });
     page.on('pageerror', (e) => console.log('pageerror', e.stack.slice(0, 400)));
     await page.goto(pathToFileURL(join(__dirname, '..', 'game', 'index.html')).href); await page.waitForFunction('window.game');
@@ -76,6 +79,6 @@ const BOT = (seed, idle, weapon, clumsy) => {
     console.log(`seed ${seed} ${kind || 'any weapon'}: ${r.ended ? (r.ended.won ? 'WON' : `lost to ${r.ended.from}`) : 'timed out'} on floor ${r.floor} after ${Math.floor(r.time / 60)}m${Math.round(r.time % 60)}s, level ${r.level}, ${r.kills} slain ${r.boss || ''}`);
     for (const l of r.log) console.log('   ', l);
     await page.close();
-  }));
+  }
   await browser.close();
 })();

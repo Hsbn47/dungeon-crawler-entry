@@ -29,7 +29,8 @@ class Renderer {
     const library = buildMeshLibrary();
     this.meshes = {};
     for (const name in library) this.meshes[name] = this.uploadMesh(library[name]);
-    this.pen = new ModelPen(Object.keys(library));
+    // Two pens: one for solid things, one for clear ones, which are laid over the finished solids.
+    this.pen = new ModelPen(Object.keys(library)); this.glassPen = new ModelPen(Object.keys(library));
     this.quads = { sprite: this.quadBatch([4, 4, 4]), decal: this.quadBatch([4, 4, 4, 4]), beam: this.quadBatch([4, 4, 4]) };
     this.screenVao = this.quadBatch([]).vao;
     this.lightPos = new Float32Array(MAX_LIGHTS * 4); this.lightColor = new Float32Array(MAX_LIGHTS * 4);
@@ -178,11 +179,20 @@ class Renderer {
     }
     return n;
   }
-  drawModels(program) {
+  uploadModels(pen) {
+    const gl = this.gl;
+    for (const name in this.meshes) {
+      const b = pen.batches[name];
+      if (b.count === 0) continue;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.meshes[name].instances);
+      gl.bufferData(gl.ARRAY_BUFFER, b.data.subarray(0, b.count * PEN_FLOATS), gl.DYNAMIC_DRAW);
+    }
+  }
+  drawModels(program, pen = this.pen) {
     const gl = this.gl;
     gl.useProgram(program.p);
     for (const name in this.meshes) {
-      const n = this.pen.batches[name].count;
+      const n = pen.batches[name].count;
       if (n === 0) continue;
       gl.bindVertexArray(this.meshes[name].vao);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, this.meshes[name].count, n);
@@ -209,12 +219,7 @@ class Renderer {
   render(view) {
     const gl = this.gl, { camera, rooms, theme, effects, time } = view, P = this.programs;
     this.fitTargets();
-    for (const name in this.meshes) {
-      const b = this.pen.batches[name];
-      if (b.count === 0) continue;
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.meshes[name].instances);
-      gl.bufferData(gl.ARRAY_BUFFER, b.data.subarray(0, b.count * PEN_FLOATS), gl.DYNAMIC_DRAW);
-    }
+    this.uploadModels(this.pen);
     // Shadow map around the focus, snapped to texels so shadows do not crawl.
     const half = camera.shadowHalf, snap = (half * 2) / this.shadow.size, f = camera.focus;
     const cx = Math.round(f[0] / snap) * snap, cz = Math.round(f[2] / snap) * snap, sun = theme.sunDir;
@@ -234,7 +239,7 @@ class Renderer {
     this.drawScreen(P.abyss, { fbo: this.msFbo, w: this.width, h: this.height }, (u) => {
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform1f(u.uTime, time); gl.uniform2f(u.uScroll, f[0], -f[2]); gl.uniform3fv(u.uSky, theme.sky); gl.uniform3fv(u.uGlassA, theme.glass[0]);
+      gl.uniform1f(u.uTime, time); gl.uniform2f(u.uScroll, f[0], -f[2]); gl.uniform3fv(u.uAbyssA, theme.abyss[0]); gl.uniform3fv(u.uAbyssB, theme.abyss[1]); gl.uniform3fv(u.uGlassA, theme.glass[0]);
     });
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.shadow.tex);
@@ -248,11 +253,11 @@ class Renderer {
       gl.uniform1i(u.uShadow, 0); gl.uniform1f(u.uShadowTexel, 1 / this.shadow.size); gl.uniform1f(u.uTime, time);
       gl.uniform1i(u.uLightCount, lightCount); gl.uniform4fv(u.uLightPos, this.lightPos); gl.uniform4fv(u.uLightColor, this.lightColor);
       if (u.uOutline !== undefined) gl.uniform1f(u.uOutline, 0);
-      gl.uniform1f(u.uReveal, 1);
+      gl.uniform1i(u.uStyle, theme.style); gl.uniform1f(u.uCover, theme.cover); gl.uniform1f(u.uReveal, 1); gl.uniform1f(u.uClear, 0);
     }
     gl.useProgram(P.room.p);
     for (const r of rooms) {
-      gl.uniform4fv(P.room.u.uRoomRect, r.rect); gl.uniform4fv(P.room.u.uRosette, r.rosette); gl.uniform1f(P.room.u.uReveal, r.reveal);
+      gl.uniform4fv(P.room.u.uRoomRect, r.rect); gl.uniform4fv(P.room.u.uRosette, r.rosette); gl.uniform3fv(P.room.u.uBrook, r.brook); gl.uniform1f(P.room.u.uReveal, r.reveal);
       gl.bindVertexArray(r.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, r.mesh.count);
     }
     this.drawModels(P.model);
@@ -264,6 +269,8 @@ class Renderer {
 
     // Effects: premultiplied, so glows add and smoke covers in one blend state.
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    this.uploadModels(this.glassPen); gl.useProgram(P.model.p); gl.uniform1f(P.model.u.uClear, 1);
+    this.drawModels(P.model, this.glassPen);
     gl.useProgram(P.decal.p); gl.uniformMatrix4fv(P.decal.u.uView, false, camera.matrix); gl.uniform1f(P.decal.u.uTime, time);
     this.drawQuads(P.decal, this.quads.decal, effects.decals.data, effects.decals.count);
     gl.useProgram(P.beam.p); gl.uniformMatrix4fv(P.beam.u.uView, false, camera.matrix); gl.uniform3fv(P.beam.u.uEye, camera.eye); gl.uniform1f(P.beam.u.uTime, time);

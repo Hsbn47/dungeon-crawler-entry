@@ -69,6 +69,8 @@ function rgb(hex) {
   }
   return c;
 }
+// Back from light to a CSS colour, for the canvases that draw labels and maps.
+function toHex(c) { return `#${c.map((v) => Math.round(clamp(Math.pow(v, 1 / 2.2), 0, 1) * 255).toString(16).padStart(2, '0')).join('')}`; }
 function mixRgb(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
 
 function matMultiply(a, b) {

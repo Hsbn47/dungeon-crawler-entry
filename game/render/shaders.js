@@ -1,8 +1,8 @@
-// Every GLSL program: lit stone, bricks, crystal and slime, ink outlines, sprites, ground decals, beams, bloom.
+// Every GLSL program: the four floors' own ground and walls, crystal and slime, ink outlines, sprites, decals, beams, bloom.
 'use strict';
 
 const MAX_LIGHTS = 24;
-const MATERIAL = { matte: 0, flagstone: 1, brick: 2, water: 3, lava: 4, metal: 5, crystal: 6, slime: 7, cap: 8 };
+const MATERIAL = { matte: 0, flagstone: 1, brick: 2, water: 3, lava: 4, metal: 5, crystal: 6, slime: 7, cap: 8, bridge: 9 };
 
 const GLSL_NOISE = `
 float hash21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -41,7 +41,7 @@ in vec3 vWorld; in vec3 vNormal; in vec4 vColor; in vec4 vFx;
 uniform vec3 uEye,uSunDir,uSunColor,uSky,uBounce,uStoneA,uStoneB,uMoss,uGlassA,uGlassB,uGlassC;
 uniform mat4 uShadowMat; uniform sampler2DShadow uShadow; uniform float uShadowTexel,uTime,uReveal;
 uniform int uLightCount; uniform vec4 uLightPos[${MAX_LIGHTS}]; uniform vec4 uLightColor[${MAX_LIGHTS}];
-uniform vec4 uRoomRect,uRosette;
+uniform vec4 uRoomRect,uRosette; uniform vec3 uBrook; uniform int uStyle; uniform float uCover,uClear;
 out vec4 outColor;
 ${GLSL_NOISE}
 float shadowAt(vec3 w,vec3 n){
@@ -52,26 +52,62 @@ float shadowAt(vec3 w,vec3 n){
   o+=texture(uShadow,c+vec3(-t,t,0.)); o+=texture(uShadow,c+vec3(t,t,0.)); o+=texture(uShadow,c);
   return o*.2;
 }
-// Flagstones laid in running bond, some split in two, each with its own tilt, bevel, tone and cracks.
-vec3 flagstone(vec2 p,inout vec3 N,out float gloss){
-  vec2 g=p/1.5; g.x+=.5*mod(floor(g.y),2.);
-  vec2 id=floor(g),f=fract(g),size=vec2(1.5); float h=hash21(id);
-  if(h>.80){ id.x+=step(.5,f.x)*.5; f.x=fract(f.x*2.); size.x*=.5; }
-  else if(h>.62){ id.y+=step(.5,f.y)*.5; f.y=fract(f.y*2.); size.y*=.5; }
-  float k=hash21(id+7.3),k2=hash21(id+3.1);
-  vec2 e=min(f,1.-f)*size; float d=min(e.x,e.y);
-  float grout=smoothstep(.012,.065,d),bev=1.-smoothstep(.03,.17,d);
-  vec2 dir=e.x<e.y?vec2(f.x<.5?-1.:1.,0.):vec2(0.,f.y<.5?-1.:1.);
-  float grain=fbm(p*2.6),fine=vnoise(p*15.);
-  vec3 c=mix(uStoneA,uStoneB,clamp(k*.85+grain*.4-.18,0.,1.))*(.80+.30*grain+.12*fine);
-  if(k2>.72){ float l=abs(vnoise(p*1.9+id*9.)-.5); c*=mix(.42,1.,smoothstep(.004,.03,l)); }
-  N=normalize(vec3(dir.x*bev*.6+(k-.5)*.13+(fine-.5)*.12,1.,dir.y*bev*.6+(k2-.5)*.13));
-  float moss=smoothstep(.60,.78,fbm(p*.55+11.)+(1.-grout)*.22);
-  c=mix(uStoneA*.22,c,grout); c=mix(c,uMoss*(.6+.7*fine),moss*.62);
-  gloss=grout*(.30+.5*k)*(1.-moss*.8);
+// Splits the plane into uneven cells: distance to the nearest edge, the cell's own number, and the way to its heart.
+vec4 cells(vec2 p,float loose){
+  vec2 i=floor(p),f=fract(p),near=vec2(0.),id=vec2(0.); float m=8.,e=8.;
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),c=i+g,r=g+.5+loose*(vec2(hash21(c),hash21(c+17.3))-.5)-f; float d=dot(r,r); if(d<m){ m=d; near=r; id=c; } }
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),c=i+g,r=g+.5+loose*(vec2(hash21(c),hash21(c+17.3))-.5)-f; vec2 w=r-near; if(dot(w,w)>1e-4) e=min(e,dot(.5*(near+r),normalize(w))); }
+  return vec4(e,hash21(id+7.3),near);
+}
+// Floor 1: rounded cobbles sunk in moss, with a shallow brook winding over them.
+vec3 mossCobbles(vec2 p,inout vec3 N,inout vec3 glow,out float gloss){
+  vec4 v=cells(p*.88,.8); float grain=fbm(p*2.4),fine=vnoise(p*14.),stone=smoothstep(.02,.11,v.x);
+  vec3 c=mix(uStoneA,uStoneB,clamp(v.y*.75+grain*.45-.16,0.,1.))*(.80+.26*grain+.10*fine);
+  N=normalize(vec3(-v.z*.55+(fine-.5)*.12,1.,-v.w*.55+(grain-.5)*.2));
+  float moss=smoothstep(.70-uCover*.4,.90-uCover*.4,fbm(p*.42+11.)+(1.-stone)*.16); vec3 green=uMoss*(.36+.50*fine);
+  c=mix(mix(uStoneA*.26,uMoss*.20,.5),c,stone); c=mix(c,green,moss*.72); gloss=stone*.35*(1.-moss);
+  if(uBrook.z>0.){
+    float mid=uRosette.y+uBrook.x+sin(p.x*.34+uBrook.y)*1.35+sin(p.x*.81+uBrook.y*2.)*.35,off=abs(p.y-mid)/uBrook.z,wet=smoothstep(1.06,.90,off+(grain-.5)*.22);
+    float a=vnoise(vec2(p.x*1.3-uTime*1.1,p.y*2.6)),b=vnoise(vec2(p.x*2.2-uTime*1.7,p.y*4.+4.)),shine=smoothstep(.62,.80,a*.55+b*.55),shore=wet*(1.-smoothstep(.70,.94,off+(grain-.5)*.22));
+    vec3 water=mix(c*vec3(.35,.80,.76),vec3(.02,.42,.40),.50+.30*shore); c=mix(c*mix(.62,1.,smoothstep(.95,1.35,off)),water,wet); c=mix(c,vec3(.72,.95,.84),wet*shine*.42+wet*(1.-shore)*.22);
+    N=normalize(mix(N,vec3((a-.5)*.7,1.,(b-.5)*.7),wet*.8)); gloss=mix(gloss,1.3,wet);
+  }
   return c;
 }
-// The stained-glass rosette set into the middle of a room: petals of three glass colours in dark leading.
+// Floor 2: broad plates of ice, split by white cracks, snow blown against the walls.
+vec3 crackedIce(vec2 p,float edge,inout vec3 N,out float gloss){
+  vec4 v=cells(p*.36+vec2(vnoise(p*.9),vnoise(p*.9+5.))*.22,.95); float grain=fbm(p*1.5),fine=vnoise(p*13.);
+  vec3 c=mix(uStoneA,uStoneB,clamp(v.y*.45+grain*.75-.12,0.,1.)); c*=mix(.70,1.,smoothstep(0.,.20,v.x));
+  float split=1.-smoothstep(.006,.026,v.x),hair=(1.-smoothstep(.0,.016,abs(vnoise(p*.95+v.y*40.)-.5)))*step(.45,v.y);
+  c=mix(c,vec3(.86,.94,1.),split*.9+hair*.38); c+=.05*smoothstep(.55,.8,vnoise(p*vec2(.5,2.6)+3.));
+  float snow=smoothstep(.62,.80,fbm(p*.38+4.)*.85+(1.-smoothstep(.2,2.8,edge))*uCover*.62); c=mix(c,uMoss*(.80+.12*fine),snow);
+  N=normalize(vec3((grain-.5)*.16+(v.y-.5)*.09,1.,(fine-.5)*.10*snow+(v.y-.5)*.07)); gloss=mix(1.25,.05,snow); return c;
+}
+// Floor 3: great slabs of white marble, cloudy grey veins, and thin lines of inlaid gold.
+vec3 gildedMarble(vec2 p,float edge,inout vec3 N,out float gloss){
+  vec2 g=p/2.5,id=floor(g),f=fract(g),e2=min(f,1.-f)*2.5; float d=min(e2.x,e2.y),k=hash21(id+3.7),pair=mod(id.x+id.y,2.);
+  float cloud=fbm(p*.8+id*3.1),warp=fbm(p*1.1+id*7.+cloud*2.2),vein=abs(warp-.5);
+  vec3 c=mix(uStoneB,uStoneA,pair*.50+.20*k)*(.84+.24*cloud); c*=mix(.70,1.,smoothstep(.0,.045,vein));
+  float thread=(1.-smoothstep(.002,.011,abs(fbm(p*.55+21.)-.49)))*uCover,line=1.-smoothstep(.022,.040,d),stud=1.-smoothstep(.20,.23,e2.x+e2.y),rail=1.-smoothstep(.05,.07,abs(edge-.62));
+  float gold=clamp(max(max(thread,line),max(stud,rail*step(0.,edge))),0.,1.); c=mix(c,uMoss*(.62+.45*vnoise(p*9.)),gold); N=normalize(vec3((k-.5)*.05,1.,(hash21(id)-.5)*.05)); gloss=mix(.85,1.6,gold); return c;
+}
+// Floor 4: heavy slabs of black stone, plain on purpose.
+vec3 blackSlabs(vec2 p,inout vec3 N,out float gloss){
+  vec2 g=p/vec2(2.7,1.8); g.x+=.5*mod(floor(g.y),2.); vec2 id=floor(g),f=fract(g),e2=min(f,1.-f)*vec2(2.7,1.8); float d=min(e2.x,e2.y),k=hash21(id+1.9),grain=fbm(p*2.2),fine=vnoise(p*16.);
+  vec3 c=mix(uStoneA,uStoneB,clamp(k*.7+grain*.5-.15,0.,1.))*(.84+.22*grain+.10*fine); if(k>.68) c*=mix(.5,1.,smoothstep(.004,.03,abs(vnoise(p*1.4+id*9.)-.5)));
+  c=mix(uStoneA*.30,c,smoothstep(.015,.06,d)); N=normalize(vec3((k-.5)*.10+(fine-.5)*.10,1.,(hash21(id)-.5)*.10)); gloss=.35+.3*k; return c;
+}
+// The one rune circle of the last floor, drawn as the plan of a cut gem: table, facets and girdle, with glyphs round it.
+vec3 runeCircle(vec2 q,vec3 under,inout vec3 glow,inout float gloss){
+  float R=uRosette.z,r=length(q); if(R<=0.||r>R*1.05) return under; float a=atan(q.y,q.x)/6.2831853+.5,w=.05;
+  float g=smoothstep(w*1.6,w*.5,abs(r-R*.99))+smoothstep(w*1.4,w*.4,abs(r-R*.80));
+  float n=28.,s=a*n,id=floor(s),f=(fract(s)-.5)*6.2831853*r/n,h=(r-R*.895)/(R*.065),pick=hash21(vec2(id,4.));
+  g+=smoothstep(.055,.025,abs(f-(pick-.5)*.3*h))*step(abs(h),.8)+step(.5,pick)*smoothstep(.05,.02,abs(abs(f)-.17))*step(abs(h),.45)+step(pick,.35)*smoothstep(.09,.05,length(vec2(f-.2,h*.3)));
+  float seg=6.2831853/8.,t=mod(atan(q.y,q.x)+seg*.5,seg)-seg*.5,flat8=r*cos(t),side=r*abs(sin(t)),half8=tan(seg*.5);
+  g+=smoothstep(w,w*.3,abs(flat8-R*.36)); float k=(flat8-R*.36)/(R*.44); if(k>0.&&r<R*.80) g+=smoothstep(w,w*.3,abs(side-mix(flat8*half8,0.,clamp(k,0.,1.))))+smoothstep(w,w*.3,abs(side-flat8*half8))*.8;
+  g=clamp(g,0.,1.); glow+=uMoss*g*(.12+uRosette.w*.6); gloss=max(gloss,g); return mix(under,uMoss*.8,g*.9);
+}
+// The stained-glass rosette of the first boon shrine: petals of three glass colours in dark leading.
 vec3 rosette(vec2 q,vec3 under,inout vec3 N,inout vec3 glow,inout float gloss){
   float R=uRosette.z; float r=length(q)/R; if(R<=0.||r>1.04) return under;
   float a=atan(q.y,q.x)/6.2831853+.5; float rr=r+.045*cos(a*6.2831853*12.)*smoothstep(.2,.6,r)*(1.-smoothstep(.8,.95,r));
@@ -88,45 +124,54 @@ vec3 rosette(vec2 q,vec3 under,inout vec3 N,inout vec3 glow,inout float gloss){
   glow+=glass*lead*swirl*uRosette.w; N=normalize(vec3(0.,1.,0.)+vec3(vnoise(q*5.)-.5,0.,vnoise(q*5.+9.)-.5)*.22*lead);
   gloss=max(gloss*.6,lead*.4); return c;
 }
-vec3 bricks(vec2 p,vec3 axis,inout vec3 N){
-  vec2 g=p/vec2(1.05,.46); g.x+=.5*mod(floor(g.y),2.); vec2 id=floor(g),f=fract(g);
-  vec2 e=min(f,1.-f)*vec2(1.05,.46); float d=min(e.x,e.y),k=hash21(id+2.7);
-  float mortar=smoothstep(.01,.05,d),bev=1.-smoothstep(.02,.10,d);
-  vec2 dir=e.x<e.y?vec2(f.x<.5?-1.:1.,0.):vec2(0.,f.y<.5?-1.:1.);
-  N=normalize(N+axis*dir.x*bev*.7+vec3(0.,dir.y*bev*.7,0.)+axis*(k-.5)*.12);
-  float grain=fbm(p*3.4);
-  return mix(uStoneA*.26,mix(uStoneA,uStoneB,k*.8+grain*.3-.1)*(.72+.4*grain),mortar);
+// Each floor builds its walls differently: mossy rubble, ice blocks, gilded panels, black ashlar.
+vec3 bricks(vec2 p,vec3 axis,inout vec3 N,inout float gloss){
+  vec2 size=uStyle==0?vec2(1.15,.62):uStyle==1?vec2(2.1,1.05):uStyle==2?vec2(1.7,4.):vec2(1.9,.92); vec2 g=p/size; if(uStyle!=2) g.x+=.5*mod(floor(g.y),2.);
+  vec2 id=floor(g),f=fract(g),e=min(f,1.-f)*size; float d=min(e.x,e.y),k=hash21(id+2.7),grain=fbm(p*3.),soft=uStyle==0?.2:.1;
+  float joint=smoothstep(.01,uStyle==0?.09:.045,d),bev=1.-smoothstep(.02,soft,d); vec2 dir=e.x<e.y?vec2(f.x<.5?-1.:1.,0.):vec2(0.,f.y<.5?-1.:1.);
+  N=normalize(N+axis*dir.x*bev*.7+vec3(0.,dir.y*bev*.7,0.)+axis*(k-.5)*.12); vec3 c=mix(uStoneA,uStoneB,clamp(k*.7+grain*.35-.1,0.,1.))*(.72+.38*grain);
+  if(uStyle==0){ float drip=smoothstep(.30,.75,p.y/3.1+fbm(vec2(p.x*1.6,p.y*.35))*.85-.45); c=mix(uStoneA*.25,c,joint); return mix(c,uMoss*(.25+.42*vnoise(p*12.)),drip*.6); }
+  if(uStyle==1){ c*=mix(.8,1.12,smoothstep(0.,.5,d)); c=mix(vec3(.80,.90,.98),c,joint); gloss=1.; return mix(c,uMoss*.85,smoothstep(.72,.95,p.y/3.1+vnoise(vec2(p.x*2.,0.))*.28)*.9); }
+  if(uStyle==2){ float vein=abs(fbm(p*1.1+id*7.)-.5); c=mix(uStoneB,c,.35)*mix(.72,1.,smoothstep(0.,.05,vein)); float band=max(1.-smoothstep(.02,.04,e.x),smoothstep(.09,.07,abs(p.y-2.55))+smoothstep(.05,.03,abs(p.y-.42))); gloss=.8; return mix(c,uMoss*.75,clamp(band,0.,1.)); }
+  return mix(uStoneA*.3,c,joint);
 }
 void main(){
   vec3 N=normalize(vNormal),V=normalize(uEye-vWorld),base=vColor.rgb,glow=base*vColor.a; float gloss=.12,mat=floor(vFx.y+.5),rim=vFx.z,ao=1.;
   if(mat==1.){
-    vec2 q=vWorld.xz; base*=flagstone(q,N,gloss);
-    base=rosette(q-uRosette.xy,base,N,glow,gloss);
-    float d=min(min(q.x-uRoomRect.x,uRoomRect.z-q.x),min(q.y-uRoomRect.y,uRoomRect.w-q.y));
-    // A brass inlay frames the room, with a diamond set where its two strips part.
-    float strip=smoothstep(.035,.015,min(abs(d-.86),abs(d-1.14)))*step(0.,d); vec2 cell=vec2(d-1.,(abs(q.x-uRoomRect.x-d)<.01||abs(uRoomRect.z-q.x-d)<.01)?fract(q.y*.5)*2.-1.:fract(q.x*.5)*2.-1.);
-    float stud=smoothstep(.13,.10,abs(cell.x)+abs(cell.y)*.7); base=mix(base,vec3(.50,.31,.10),max(strip,stud)*.85); gloss=max(gloss,max(strip,stud)*.6);
-    ao=mix(.45,1.,smoothstep(-.1,1.5,d)); if(d<0.) ao=.85;
+    vec2 q=vWorld.xz; float d=min(min(q.x-uRoomRect.x,uRoomRect.z-q.x),min(q.y-uRoomRect.y,uRoomRect.w-q.y));
+    if(uStyle==0){ base*=mossCobbles(q,N,glow,gloss); base=rosette(q-uRosette.xy,base,N,glow,gloss); }
+    else if(uStyle==1) base*=crackedIce(q,d,N,gloss); else if(uStyle==2) base*=gildedMarble(q,d,N,gloss);
+    else { base*=blackSlabs(q,N,gloss); base=runeCircle(q-uRosette.xy,base,glow,gloss); }
+    ao=mix(.5,1.,smoothstep(-.1,1.5,d)); if(d<0.) ao=.85;
   } else if(mat==2.){
     vec3 axis=abs(N.x)>.5?vec3(0.,0.,1.):vec3(1.,0.,0.); vec2 p=abs(N.x)>.5?vWorld.zy:vWorld.xy;
-    base*=bricks(p,axis,N); ao=mix(.42,1.,smoothstep(0.,1.3,vWorld.y));
+    base*=bricks(p,axis,N,gloss); ao=mix(.42,1.,smoothstep(0.,1.3,vWorld.y))*mix(.25,1.,smoothstep(-3.2,-.2,vWorld.y));
   } else if(mat==8.){
-    float k=fbm(vWorld.xz*1.7); base*=mix(uStoneA,uStoneB,.55+.5*k)*(1.0+.3*vnoise(vWorld.xz*9.));
+    float k=fbm(vWorld.xz*1.7),fine=vnoise(vWorld.xz*9.); base*=mix(uStoneA,uStoneB,.55+.5*k)*(1.0+.3*fine);
+    base=mix(base,uMoss*(.45+.40*fine),uStyle==1?.92:uStyle==0?smoothstep(.44,.60,k)*.8:uStyle==2?smoothstep(.52,.56,k)*.25:0.);
+  } else if(mat==9.){
+    vec2 q=vWorld.xz; float grain=fbm(q*vec2(1.2,5.)),k;
+    if(uStyle==0){ k=hash21(vec2(floor(q.y/.42),3.)); float gap=min(fract(q.y/.42),1.-fract(q.y/.42)); base*=mix(vec3(.16,.09,.04),vec3(.36,.23,.11),grain*.7+k*.4)*smoothstep(.03,.12,gap); }
+    else if(uStyle==1){ vec2 f=fract(q/1.5); float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y))*1.5,glare=smoothstep(.10,.0,abs(fract((q.x+q.y)*.22)-.5)-.12); base=mix(vec3(.10,.24,.38)+.10*glare,vec3(.78,.89,.97),1.-smoothstep(.05,.08,e)); gloss=1.8; }
+    else if(uStyle==2){ float rib=min(fract(q.y*.8),1.-fract(q.y*.8))*1.25; base*=mix(uMoss*.8,uStoneB*(.8+.3*grain),smoothstep(.05,.07,rib)); gloss=1.1; } else base*=blackSlabs(q,N,gloss);
   } else if(mat==3.||mat==4.){
-    vec2 p=vWorld.xz; float a=fbm(p*1.1+vec2(uTime*.22,uTime*.13)),b=fbm(p*2.3-vec2(uTime*.17,-uTime*.2));
-    if(mat==3.){ float c=pow(1.-abs(a-b)*2.2,6.); base=mix(vec3(.01,.11,.17),vec3(.03,.34,.42),a); glow=vec3(.12,.75,.85)*max(c,0.)*.55; gloss=.6; }
-    else { float c=smoothstep(.36,.70,a*.6+b*.5); base=mix(vec3(.9,.14,.02),vec3(.10,.02,.03),c); glow=mix(vec3(2.6,.72,.08),vec3(.30,.02,.01),c); }
+    // One sunken channel per room, four natures: brook water, live current, a magenta chasm, burning gold.
+    vec2 p=vWorld.xz; float a=fbm(p*1.1+vec2(uTime*.22,uTime*.13)),b=fbm(p*2.3-vec2(uTime*.17,-uTime*.2)),c;
+    if(uStyle==0){ c=pow(max(1.-abs(a-b)*2.2,0.),6.); base=mix(vec3(.01,.20,.20),vec3(.04,.50,.44),a); glow=vec3(.30,.80,.62)*c*.30; gloss=.9; }
+    else if(uStyle==1){ float arc=1.-smoothstep(.0,.030,abs(a-b*.9-.03)); base=mix(vec3(.01,.03,.08),vec3(.03,.13,.26),a); glow=vec3(2.6,1.95,.12)*arc*step(.35,vnoise(vec2(uTime*5.,floor(p.y*.7)))); gloss=1.; }
+    else if(uStyle==2){ float s=smoothstep(.46,.82,a*.6+b*.5); base=vec3(.02,.004,.014); glow=mix(vec3(.022,.004,.016),vec3(.62,.02,.27),pow(s,1.8))+vec3(1.,.25,.6)*pow(max(1.-abs(a-b)*3.,0.),20.)*.32; }
+    else { c=smoothstep(.36,.70,a*.6+b*.5); base=mix(vec3(.6,.3,.04),vec3(.03,.025,.02),c); glow=mix(vec3(1.7,.95,.25),vec3(.07,.04,.01),c); }
     N=normalize(vec3((a-.5)*.7,1.,(b-.5)*.7));
   } else if(mat==5.){
     vec3 R=reflect(-V,N); float env=smoothstep(-.2,.9,R.y)*.75+smoothstep(.35,.5,R.y)*smoothstep(.8,.5,R.y)*.8; base*=.50+env; gloss=1.5;
   } else if(mat==6.){
     float f=pow(1.-abs(dot(N,V)),1.6),inner=.5+.5*sin(vWorld.y*5.+N.x*4.+N.z*6.);
-    glow+=base*(.35+.9*f+.22*inner)*max(vColor.a,.12); base=mix(base,vec3(1.),.18*inner+.3*f); gloss=2.4;
+    glow+=base*(.35+.9*f+.22*inner)*max(vColor.a,.12); base=mix(base,vec3(1.),.06*inner+.14*f); gloss=2.4;
   } else if(mat==7.){
     float f=pow(1.-max(dot(N,V),0.),2.); glow+=base*(.16+.55*f); base*=.75+.4*smoothstep(-.4,1.,N.y); gloss=2.6;
   }
   float sh=shadowAt(vWorld,normalize(vNormal)); float nd=dot(N,uSunDir);
-  float toon=mat==1.?max(nd,0.):smoothstep(-.12,.30,nd)*.62+.38*max(nd,0.);
+  float toon=mat==1.||mat==9.?max(nd,0.):smoothstep(-.12,.30,nd)*.62+.38*max(nd,0.);
   vec3 light=mix(uBounce,uSky,N.y*.5+.5)*ao+uSunColor*toon*sh; vec3 H=normalize(uSunDir+V);
   vec3 spec=uSunColor*pow(max(dot(N,H),0.),40.)*gloss*sh*.3;
   for(int i=0;i<uLightCount;i++){
@@ -138,15 +183,16 @@ void main(){
   // Lamps add up without bleaching: past a point, more light deepens colour instead of whitening it.
   float peak=max(light.r,max(light.g,light.b)); if(peak>1.35) light*=(1.35+(peak-1.35)*.22)/peak; spec=min(spec,vec3(.9));
   vec3 c=base*light+spec+glow;
-  if(rim>0.) c+=mix(vec3(.55,.7,1.),base*2.,.45)*pow(1.-max(dot(N,V),0.),3.)*rim*(.35+.65*smoothstep(-.3,.6,N.y));
+  if(rim>0.) c+=mix(vec3(.85,.88,.95),base*2.,.45)*pow(1.-max(dot(N,V),0.),3.)*rim*(.35+.65*smoothstep(-.3,.6,N.y));
   c=mix(c,base*1.5+vec3(.75,.62,.5),clamp(vFx.x,0.,1.)*.7);
-  float edge=mat==1.||mat==2.||mat==8.||mat==3.||mat==4.?uReveal:1.;
+  float edge=mat==1.||mat==2.||mat==8.||mat==3.||mat==4.||mat==9.?uReveal:1.;
+  if(uClear>.5){ float f=1.-abs(dot(normalize(vNormal),V)),a=clamp(.13+.66*pow(f,1.5)+.35*max(spec.r,0.),0.,.92); outColor=vec4((c*(.75+.5*f)+spec*.6)*a,a); return; }
   outColor=vec4(c*edge,1.);
 }`;
 
 const FS_OUTLINE = `#version 300 es
 precision highp float; in vec4 vColor; in vec4 vFx; in vec3 vWorld; in vec3 vNormal; out vec4 outColor;
-void main(){ vec3 ink=vec3(.012,.008,.03); outColor=vec4(mix(ink,vColor.rgb*2.2+.25,clamp(vFx.w*4.-.24,0.,1.)*step(.06,vFx.w)),1.); }`;
+void main(){ vec3 ink=vec3(.012,.011,.016); outColor=vec4(mix(ink,vColor.rgb*2.2+.25,clamp(vFx.w*4.-.24,0.,1.)*step(.06,vFx.w)),1.); }`;
 
 const FS_DEPTH = `#version 300 es
 precision mediump float; void main(){}`;
@@ -197,7 +243,7 @@ void main(){ float k=floor(vShape.x+.5),t=vShape.z,span=vShape.w,r=length(vUv),a
   else if(k==9.){ float n=fbm(vUv*4.+span*9.); a=smoothstep(1.,.1,r+n*.5-.15); outColor=vec4(c*a*(1.-t)*.4,a*solid*(1.-t)); return; }
   else if(k==10.){ float sw=ang+r*7.-uTime*2.2; float arms=.5+.5*sin(sw*3.); float n=fbm(vec2(sw*1.5,r*5.-uTime*.8)); a=smoothstep(1.,.82,r)*(.35+arms*.75*n+pow(max(1.-r,0.),2.)*1.6)+band(r,.93,.07)*1.7; }
   else if(k==11.){ float sp=abs(cos(ang*4.)); a=smoothstep(1.,.0,r/(.25+.75*pow(sp,9.)))*(1.-t); }
-  a*=vMore.z; outColor=vec4(c*a,a*solid); }`;
+  a*=vMore.z; outColor=vec4(c*a,min(a*solid,1.)); }`;
 
 // Light beams between two points: a white-hot core in a coloured sheath with travelling pulses.
 const VS_BEAM = `#version 300 es
@@ -209,19 +255,20 @@ const FS_BEAM = `#version 300 es
 precision highp float; in vec2 vUv; in vec4 vColor; in float vLen; flat in float vKind; uniform float uTime; out vec4 outColor;
 ${GLSL_NOISE}
 void main(){ float along=(vUv.y*.5+.5)*vLen,x=vUv.x; if(vKind>.5) x+=(vnoise(vec2(along*2.4-uTime*14.,uTime*9.))-.5)*1.1;
-  float d=abs(x),core=smoothstep(.22,.05,d),sheath=pow(max(1.-d,0.),2.4),pulse=.75+.35*sin(along*3.2-uTime*26.);
-  outColor=vec4((vColor.rgb*sheath*pulse*1.3+vec3(1.1)*core)*vColor.a,0.); }`;
+  float d=abs(x),core=smoothstep(.16,.03,d),sheath=pow(max(1.-d,0.),2.4),pulse=.75+.35*sin(along*3.2-uTime*26.);
+  // Partly solid, so a beam keeps its colour over white marble as well as over black stone.
+  outColor=vec4((vColor.rgb*(sheath*pulse+.6*smoothstep(1.,.45,d))+vec3(1.1)*core)*vColor.a,smoothstep(1.,.5,d)*min(vColor.a,1.)*.96); }`;
 
 const VS_SCREEN = `#version 300 es
 layout(location=0) in vec2 aCorner; out vec2 vUv; void main(){ vUv=aCorner*.5+.5; gl_Position=vec4(aCorner,0.,1.); }`;
 const FS_ABYSS = `#version 300 es
-precision highp float; in vec2 vUv; uniform float uTime; uniform vec2 uScroll; uniform vec3 uSky,uGlassA; out vec4 outColor;
+precision highp float; in vec2 vUv; uniform float uTime; uniform vec2 uScroll; uniform vec3 uAbyssA,uAbyssB,uGlassA; out vec4 outColor;
 ${GLSL_NOISE}
 void main(){ vec2 p=vUv*vec2(3.2,2.)+uScroll*.02; float n=fbm(p*1.4+uTime*.01),m=fbm(p*3.1-uTime*.02); vec2 g=p*9.; float s=hash21(floor(g)); float star=step(.93,s)*smoothstep(.16,.0,length(fract(g)-.5))*(.5+.5*sin(uTime*1.5+s*90.));
-  outColor=vec4(mix(vec3(.010,.008,.028),uSky*.16,n*m*1.8)+uGlassA*star*.5,1.); }`;
+  outColor=vec4(mix(uAbyssA,uAbyssB,clamp(n*m*2.4,0.,1.))+uGlassA*star*.22,1.); }`;
 const FS_BLOOM_DOWN = `#version 300 es
 precision highp float; in vec2 vUv; uniform sampler2D uTex; uniform vec2 uTexel; uniform float uFirst; out vec4 outColor;
-vec3 tap(vec2 o){ vec3 c=min(texture(uTex,vUv+o*uTexel).rgb,vec3(12.)); if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(1.05,2.4,l); } return c; }
+vec3 tap(vec2 o){ vec3 c=min(texture(uTex,vUv+o*uTexel).rgb,vec3(12.)); if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(1.2,2.8,l); } return c; }
 void main(){ outColor=vec4(tap(vec2(0.))*.25+(tap(vec2(-1.))+tap(vec2(1.))+tap(vec2(-1.,1.))+tap(vec2(1.,-1.)))*.125+(tap(vec2(-2.,0.))+tap(vec2(2.,0.))+tap(vec2(0.,2.))+tap(vec2(0.,-2.)))*.0625,1.); }`;
 const FS_BLOOM_UP = `#version 300 es
 precision highp float; in vec2 vUv; uniform sampler2D uTex; uniform vec2 uTexel; uniform float uGain; out vec4 outColor;
@@ -231,5 +278,5 @@ const FS_COMPOSITE = `#version 300 es
 precision highp float; in vec2 vUv; uniform sampler2D uScene,uBloom; uniform float uBloomGain,uHurt,uFlash,uExposure; uniform vec3 uTint; out vec4 outColor;
 vec3 film(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 void main(){ vec3 c=texture(uScene,vUv).rgb+texture(uBloom,vUv).rgb*uBloomGain; c*=uExposure; vec2 q=vUv-.5; float v=dot(q,q);
-  c=film(c); float l=dot(c,vec3(.3,.55,.15)); c=mix(vec3(l),c,1.16); c=mix(c,c*uTint*1.12,.5*(1.-l)); c*=1.-v*.62;
+  c=film(c); float l=dot(c,vec3(.3,.55,.15)); c=mix(vec3(l),c,1.05); c=mix(c,c*uTint*1.12,.5*(1.-l)); c*=1.-v*.62;
   c=mix(c,vec3(.75,.02,.08),clamp(uHurt*v*2.6,0.,.7)); c+=uFlash*vec3(.9,.85,1.); outColor=vec4(pow(max(c,0.),vec3(1./2.2)),1.); }`;

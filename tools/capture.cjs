@@ -12,7 +12,7 @@ const HELPERS = `
   const g = window.game, W = 1280, H = 800; g.renderer.locked = true; g.renderer.setQuality(0);
   const begin = (seed, floor, level) => {
     document.querySelectorAll('.sheet').forEach((el) => { el.hidden = true; }); g.newRun(seed);
-    const h = g.hero; h.level = level; h.recount(); if (floor) g.enterFloor(floor); g.hud.showBanner('', '', 0); return h;
+    const h = g.hero; h.level = level; h.recount(); if (floor) g.enterFloor(floor); g.hud.showBanner('', '', 0); g.hud.setCompact(true); return h;
   };
   const enter = (room, cleared, x, z) => { g.floor.rooms.forEach((r) => { if (r.neighbors.includes(room.id)) r.reveal = r.seen ? 1 : 0; }); Object.assign(g.hero, { x, z }); room.seen = true; room.reveal = 1; room.cleared = cleared; g.room = room; room.waves = []; room.wave = 0; room.fighting = !cleared; for (const s in room.gates) room.gates[s].shut = cleared ? 0 : 1; };
   const wear = (h, list) => { for (const [slot, rarity, kind, perk] of list) { const it = rollItem(g.rng, h.level, 0, { slot, rarity, kind }); h.gear[slot] = it; } h.recount(); h.hp = h.stats.maxHp; h.mp = h.stats.maxMp; };
@@ -34,7 +34,7 @@ const SCENES = require(process.env.SCENES || './scenes.cjs');
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     page.on('pageerror', (e) => console.log(`${name}: ${e.stack}`));
     await page.goto(pathToFileURL(join(__dirname, '..', 'game', 'index.html')).href);
-    await page.waitForFunction('window.game');
+    await page.waitForFunction('window.game', null, { timeout: 25000 });
     const note = await page.evaluate(`(() => { ${HELPERS} ${scene} show(); })()`);
     if (note) console.log(note);
     await page.waitForTimeout(700);

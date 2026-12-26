@@ -2,7 +2,7 @@
 'use strict';
 
 const CINDRAKE = {
-  name: 'Cindrake', role: 'flying mini dragon, breathes a cone of fire', hp: 46, damage: 9, r: 0.6, height: 1.9, xp: 15, hue: '#ff5a1f', flies: true,
+  name: 'Cindrake', role: 'flying mini dragon, breathes a cone of fire', hp: 46, damage: 9, r: 0.6, height: 1.9, xp: 15, hue: '#ff7a2a', flies: true,
   think(m, game, dt) {
     const hero = game.hero, gap = m.gap(hero), cone = 0.42, reach = 5.2;
     m.y = damp(m.y, m.state === 'breathe' || m.state === 'inhale' ? 0.35 : 0.75 + Math.sin(game.time * 3 + m.seed) * 0.15, 5, dt);
@@ -23,20 +23,22 @@ const CINDRAKE = {
       if (m.wait < 0 && gap < 4.6) m.go('inhale');
     }
   },
+  // From above: a span of burning wings, a long neck ahead and a long barbed tail behind.
   draw(pen, m, game) {
-    const hide = rgb('#ff4a1c'), belly = rgb('#ffc24a'), dark = rgb('#a01530'), t = game.time * 11 + m.seed, flap = Math.sin(t) * 0.75, puff = m.state === 'inhale' ? smooth01(m.t / 0.6) : 0, open = m.state === 'breathe' ? 1 : puff * 0.4;
-    pen.save().move(0, 0.55, 0).pitch(m.state === 'breathe' ? 0.12 : -0.18);
-    pen.put('ball', 0, 0, 0, 0.36 + puff * 0.08, 0.33 + puff * 0.08, 0.5, hide).put('ball', 0, -0.07, 0.09, 0.3 + puff * 0.1, 0.29 + puff * 0.08, 0.42, belly, puff * 0.5);
-    for (let i = 0; i < 4; i++) pen.save().move(0, 0.3 - i * 0.045, 0.22 - i * 0.24).pitch(-0.5).put('cone', 0, 0, 0, 0.07, 0.2, 0.09, dark).back();
-    pen.save().move(0, 0.0, -0.42).pitch(-1.9).yaw(Math.sin(t * 0.35) * 0.3).put('horn', 0, 0, 0, 0.95, 1.15, 0.9, hide).back();
-    pen.save().move(0, 0.3, 0.42).pitch(0.5).put('tube', 0, 0.06, 0, 0.16, 0.17, 0.16, hide).back();
-    pen.save().move(0, 0.44, 0.64).put('ball', 0, 0.05, 0, 0.27, 0.24, 0.28, hide).put('soft', 0, 0.0, 0.27, 0.16, 0.09, 0.2, hide).save().move(0, -0.09, 0.14).pitch(open * 0.55).put('soft', 0, -0.02, 0.13, 0.14, 0.05, 0.2, belly).back();
-    if (open > 0.2) pen.put('ball', 0, -0.05, 0.3, 0.1, 0.08, 0.14, rgb('#fff0a0'), 3 * open);
-    for (const e of [-1, 1]) pen.save().move(e * 0.15, 0.2, -0.1).pitch(-0.9).roll(e * 0.35).put('horn', 0, 0, 0, 0.42, 0.42, 0.42, rgb('#fff0cf')).back();
-    drawEyes(pen, 0.17, 0.11, 0.19, 0.075, rgb('#fff04a'), 2.4, 0.4); pen.back();
+    const hide = rgb('#38343c'), belly = rgb('#ffb53a'), fire = rgb('#ff6a14'), rib = rgb('#221f26'), t = game.time * 11 + m.seed, flap = Math.sin(t) * 0.5, puff = m.state === 'inhale' ? smooth01(m.t / 0.6) : 0, open = m.state === 'breathe' ? 1 : puff * 0.4;
+    pen.save().move(0, 0.55, 0).pitch(m.state === 'breathe' ? 0.12 : -0.1);
+    pen.put('ball', 0, 0, 0, 0.32 + puff * 0.1, 0.31 + puff * 0.1, 0.56, hide).put('ball', 0, -0.07, 0.1, 0.27 + puff * 0.12, 0.27 + puff * 0.1, 0.46, belly, puff * 0.5);
+    for (let i = 0; i < 5; i++) pen.save().move(0, 0.28 - i * 0.04, 0.3 - i * 0.22).pitch(-0.5).put('cone', 0, 0, 0, 0.08, 0.26, 0.1, fire, 0.2).back();
+    pen.save().move(0, 0.02, -0.44).pitch(-1.75).yaw(Math.sin(t * 0.35) * 0.3).put('horn', 0, 0, 0, 1.05, 1.6, 0.95, hide).save().move(0, 1.12, 0.62).pitch(1.0).put('star', 0, 0, 0, 0.3, 0.42, 0.4, fire, 0.3).back().back();
+    pen.save().move(0, 0.16, 0.42).pitch(0.95).put('horn', 0, 0, 0, 1.0, 0.5, 0.3, hide).put('tube', 0, 0.26, 0.02, 0.13, 0.3, 0.13, hide).back();
+    pen.save().move(0, 0.42, 0.98).put('soft', 0, 0.05, 0, 0.24, 0.2, 0.26, hide).put('soft', 0, 0.0, 0.3, 0.15, 0.09, 0.24, hide).save().move(0, -0.09, 0.14).pitch(open * 0.6).put('soft', 0, -0.02, 0.16, 0.13, 0.05, 0.22, belly).back();
+    if (open > 0.2) pen.put('ball', 0, -0.05, 0.34, 0.11, 0.08, 0.15, rgb('#fff0a0'), 2.4 * open);
+    for (const e of [-1, 1]) pen.save().move(e * 0.16, 0.18, -0.1).pitch(-1.1).roll(e * 0.4).put('horn', 0, 0, 0, 0.5, 0.62, 0.5, rgb('#fff0cf')).back();
+    drawEyes(pen, 0.17, 0.11, 0.17, 0.075, rgb('#fff04a'), 1.9, 0.4); pen.back();
     for (const e of [-1, 1]) {
-      pen.save().move(e * 0.26, 0.16, 0.02).yaw(e > 0 ? 0 : Math.PI).roll(-flap - 0.1).pitch((e > 0 ? 1 : -1) * 1.15).put('wing', 0, 0, 0, 1.3, 1.05, 1, dark).put('wing', 0.03, 0.02, 0.0, 1.12, 0.86, 1.8, rgb('#ff8a2a'), 0.15).back();
-      pen.save().move(e * 0.2, -0.26, 0.06).pitch(0.5).put('cone', 0, 0, 0, 0.09, -0.24, 0.09, dark).back();
+      pen.save().move(e * 0.24, 0.18, 0.12).yaw(e > 0 ? 0 : Math.PI).roll(-flap * 0.8 + 0.12).pitch((e > 0 ? 1 : -1) * 1.25).put('wing', 0, 0, 0, 1.85, 1.35, 1.4, fire, 0.12);
+      for (const [turn, long] of [[-0.62, 0.5], [-0.94, 1.0]]) pen.save().roll(turn).put('tube', 0, long, 0, 0.045, long, 0.05, rib).back(); pen.back();
+      pen.save().move(e * 0.2, -0.26, 0.06).pitch(0.5).put('cone', 0, 0, 0, 0.09, -0.24, 0.09, rib).back();
     }
     pen.back();
   },

@@ -33,7 +33,8 @@ class Effects {
     this.particles.push(Object.assign({ kind: 'glow', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0.5, age: 0, size: 0.2, grow: 0, gravity: 0, drag: 1.5, turn: 0, spin: 0, stretch: 1, power: 1, solid: 0, color: [1, 1, 1] }, p));
   }
   lay(kind, x, z, size, color, life, o = {}) { this.timed.push({ kind, x, z, y: o.y || 0.05, size, grow: o.grow || 0, color, life, age: 0, o: Object.assign({}, o), power: o.power || 1, sweep: !!o.sweep }); }
-  ray(a, b, width, color, life, wild = 0) { this.rays.push({ a, b, width, color, life, age: 0, wild }); }
+  // A ray that runs has a head that races from a to b and a tail that follows it out.
+  ray(a, b, width, color, life, wild = 0, runs = false) { this.rays.push({ a, b, width, color, life, age: 0, wild, runs }); }
   flashLight(x, y, z, color, power, radius, life) { this.flashes.push({ x, y, z, color, power, radius, life, age: 0 }); }
 
   spray(n, x, y, z, color, speed, o = {}) {
@@ -44,14 +45,14 @@ class Effects {
     }
   }
   hitSpark(x, y, z, color, dir, critical) {
-    this.spawn({ kind: 'star', x, y, z, life: critical ? 0.26 : 0.17, size: critical ? 1.7 : 1.0, grow: critical ? 3 : 2, power: critical ? 3 : 2, color: mixRgb(color, [1, 1, 1], 0.5), turn: Math.random() * 3 });
-    this.spray(critical ? 16 : 8, x, y, z, color, critical ? 7 : 5, { dir, lead: 3, particle: { kind: 'streak', size: 0.22, stretch: 0.28, power: 3.4, life: 0.26 } });
-    this.spray(critical ? 9 : 4, x, y, z, color, 4, { dir, lead: 2, particle: { kind: 'splinter', size: 0.14, power: 1.6, solid: 0.8, life: 0.5 } });
-    this.flashLight(x, y + 0.4, z, color, critical ? 3 : 1.6, 4, 0.16);
+    this.spawn({ kind: 'star', x, y, z, life: critical ? 0.26 : 0.17, size: critical ? 1.3 : 0.8, grow: critical ? 3 : 2, power: critical ? 2.2 : 1.5, color: mixRgb(color, [1, 1, 1], 0.5), turn: Math.random() * 3 });
+    this.spray(critical ? 10 : 5, x, y, z, color, critical ? 7 : 5, { dir, lead: 3, particle: { kind: 'streak', size: 0.2, stretch: 0.28, power: 2.4, life: 0.24 } });
+    this.spray(critical ? 6 : 3, x, y, z, color, 4, { dir, lead: 2, particle: { kind: 'splinter', size: 0.14, power: 1.6, solid: 0.8, life: 0.5 } });
+    this.flashLight(x, y + 0.4, z, color, critical ? 1.6 : 0.9, 4, 0.16);
   }
-  slashArc(x, z, dir, reach, span, color, life = 0.2, y = 0.75) { this.lay('slash', x, z, reach, color, life, { y, turn: dir, span, sweep: true, power: 2.3, solid: 0 }); }
+  slashArc(x, z, dir, reach, span, color, life = 0.2, y = 0.75) { this.lay('slash', x, z, reach, color, life, { y, turn: dir, span, sweep: true, power: 1.9, solid: 0.9 }); }
   shockwave(x, z, size, color, life = 0.45) {
-    this.lay('shock', x, z, size, color, life, { y: 0.09, grow: 1, sweep: true, power: 2.6 });
+    this.lay('shock', x, z, size, color, life, { y: 0.09, grow: 1, sweep: true, power: 1.9, solid: 0.45 });
     this.lay('scorch', x, z, size * 0.75, color, 2.4, { y: 0.03, sweep: true, solid: 0.5, span: Math.random() });
   }
   shatter(x, y, z, color, n = 26) {
@@ -86,7 +87,13 @@ class Effects {
       const size = d.grow ? d.size * (0.25 + 0.75 * easeOut(t)) : d.size;
       this.decal(d.kind, d.x, d.y, d.z, size, d.color, { turn: d.o.turn, span: d.o.span, upright: d.o.upright, long: d.o.long, solid: d.o.solid, t: d.sweep ? (d.kind === 'slash' ? easeOut(t * 1.25) : t) : d.o.t || 0, power: d.power * (d.kind === 'slash' ? 1 - t * t : d.sweep ? 1 : 1 - t) });
     }
-    for (const r of this.rays) { const t = r.age / r.life; this.beam(r.a, r.b, r.width * (1 - t * 0.6), r.color, 1.6 * (1 - t), r.wild); }
+    for (const r of this.rays) {
+      const t = r.age / r.life;
+      if (!r.runs) { this.beam(r.a, r.b, r.width * (1 - t * 0.6), r.color, 1.6 * (1 - t), r.wild); continue; }
+      const at = (k) => [lerp(r.a[0], r.b[0], k), lerp(r.a[1], r.b[1], k), lerp(r.a[2], r.b[2], k)], head = at(Math.min(1, t / 0.28)), tail = at(clamp((t - 0.55) / 0.45, 0, 0.98));
+      this.beam(tail, head, r.width * (1 - t * 0.35), r.color, 1.5 * (1 - t * 0.5), r.wild);
+      this.sprite('star', head[0], head[1], head[2], 0.9 * (1 - t * 0.5), r.color, 1.8 * (1 - t));
+    }
     for (const f of this.flashes) lights.push({ x: f.x, y: f.y, z: f.z, radius: f.radius, color: f.color, power: f.power * (1 - f.age / f.life), priority: 6 });
   }
 }

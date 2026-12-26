@@ -10,19 +10,20 @@
 <canvas id="dungeon-view" aria-label="The dungeon, seen from above"></canvas>
 <canvas id="label-layer"></canvas>
 <section id="hud" hidden>
-  <div id="hero-panel" class="cut">
+  <canvas id="wordmark" width="1392" height="300" hidden></canvas>
+  <div id="hero-panel">
     <canvas id="portrait" width="200" height="200"></canvas><b id="level-badge">1</b>
     <div id="health-bar" class="bar"><i></i><i></i><span></span></div>
     <div id="mana-bar" class="bar"><i></i><i></i><span></span></div>
     <div id="purse"></div>
   </div>
-  <div id="quest-panel" class="cut"><h3></h3><ul></ul></div>
-  <div id="boss-bar"><h2></h2><div class="bar"><i></i><i></i><span></span></div><div id="boss-shell"></div></div>
-  <div id="minimap-panel" class="cut"><h3></h3><canvas id="minimap" width="440" height="300"></canvas><div id="keyring"></div></div>
+  <div id="quest-panel"></div>
+  <div id="boss-bar"><h2 id="boss-name"></h2><div class="bar"><i></i><i></i><span></span><s></s><s></s></div><div id="boss-shell"></div></div>
+  <div id="minimap-panel"><h3></h3><canvas id="minimap" width="440" height="280"></canvas><div id="keyring"></div></div>
   <div id="loot-panel" class="cut"></div>
   <div id="banner"><h1></h1><p></p></div>
-  <div id="skill-bar" class="cut"></div>
-  <div id="inventory-dock" class="cut"><h3>Equipped</h3><div id="worn-gear"></div><h3>Bag <small>click to equip, right-click to salvage</small></h3><div id="bag-cells"></div></div>
+  <div id="skill-bar"></div>
+  <div id="inventory-dock"><div id="bag-cells"></div><div id="worn-gear"></div><span id="bag-count"></span></div>
   <div id="xp-bar"><i></i><span></span></div>
 </section>
 <section id="floor-map" class="sheet" hidden><canvas id="map-canvas"></canvas></section>
@@ -33,46 +34,51 @@
 <section id="end-screen" class="sheet" hidden></section>
 <div id="item-tip" class="cut" hidden></div>
 <!-- Deferred files run last, in this order, once the plain ones below them have loaded. -->
-<script defer src="world/floor-plan.js"></script>
-<script defer src="world/encounters.js"></script>
+<script defer src="core/combat.js"></script>
+<script defer src="core/game.js"></script>
 <script defer src="world/crystal-refraction.js"></script>
-<script defer src="world/loot-drops.js"></script>
-<script defer src="world/chests-and-shops.js"></script>
 <script defer src="hero/hero.js"></script>
 <script defer src="hero/weapons.js"></script>
 <script defer src="hero/skills.js"></script>
+<script defer src="foes/boss-korundrax.js"></script>
+<script defer src="foes/boss-ruby-shell.js"></script>
+<script defer src="render/renderer.js"></script>
+<script defer src="render/shaders.js"></script>
+<script defer src="world/floor1-bloomglass-hollow.js"></script>
+<script defer src="world/floor2-thunderfrost-vault.js"></script>
+<script defer src="world/floor3-gilded-abyss.js"></script>
+<script defer src="world/floor4-unlight-throne.js"></script>
+<script defer src="world/floor-plan.js"></script>
+<script defer src="world/encounters.js"></script>
+<script defer src="world/loot-drops.js"></script>
 <script defer src="hero/gear-rarities.js"></script>
 <script defer src="hero/level-up-boons.js"></script>
-<script defer src="foes/boss-korundrax.js"></script>
 <script defer src="foes/dragon-cindrake.js"></script>
 <script defer src="foes/golem-cairnback.js"></script>
 <script defer src="foes/mage-hexwick.js"></script>
-<script defer src="ui/minimap.js"></script>
-<script defer src="ui/hud.js"></script>
 <script defer src="foes/orc-grumblok.js"></script>
 <script defer src="foes/archer-rattlebow.js"></script>
 <script defer src="foes/goblin-snikkit.js"></script>
 <script defer src="foes/slime-wobblet.js"></script>
 <script defer src="foes/mimic-snapchest.js"></script>
 <script defer src="foes/monster.js"></script>
-<script defer src="core/combat.js"></script>
-<script defer src="core/game.js"></script>
+<script defer src="ui/hud.js"></script>
+<script defer src="ui/world-labels.js"></script>
+<script defer src="ui/minimap.js"></script>
+<script defer src="world/chests-and-shops.js"></script>
+<script defer src="world/themes.js"></script>
 <script defer src="main.js"></script>
 <script src="core/math.js"></script>
 <script src="core/input.js"></script>
 <script src="core/audio.js"></script>
-<script src="world/themes.js"></script>
 <script src="world/collision.js"></script>
 <script src="world/room-mesh.js"></script>
 <script src="world/scenery.js"></script>
-<script src="render/renderer.js"></script>
 <script src="render/camera.js"></script>
 <script src="render/effects.js"></script>
-<script src="render/shaders.js"></script>
 <script src="render/meshes.js"></script>
 <script src="render/model-pen.js"></script>
 <script src="ui/icons.js"></script>
-<script src="ui/world-labels.js"></script>
 <script src="ui/menus.js"></script>
 </body>
 </html>

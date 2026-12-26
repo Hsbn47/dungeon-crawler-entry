@@ -115,7 +115,7 @@ function furnishRoom(floor, r, stamp) {
   const crystal = (x, z, i, size = 1) => r.crystals.push({ x: r.cx + x, z: r.cz + z, hue: i % 2, size, cool: 0, lit: 0, turn: rng.next() * TAU });
   const fight = r.kind === 'battle' || r.kind === 'elite' || r.kind === 'portal';
   if (fight) {
-    const layout = rng.pick(['colonnade', 'channels', 'cloister', 'orchard']);
+    const layout = rng.pick([...floor.theme.layouts, floor.theme.layouts[0]]);
     if (layout === 'colonnade') { mirror(r.pillars, hx - 3, 2.6, {}); crystal(-hx + 6, 0, 0); crystal(hx - 6, 0, 1); crystal(-3.2, -hz + 1.8, 1); crystal(3.2, -hz + 1.8, 0); crystal(0, hz - 2.6, 1); }
     if (layout === 'channels') {
       for (const s of [-1, 1]) r.pools.push({ x0: r.cx + s * (hx - 4) - 1, x1: r.cx + s * (hx - 4) + 1, z0: r.cz - hz + 2, z1: r.cz - 2 }, { x0: r.cx + s * (hx - 4) - 1, x1: r.cx + s * (hx - 4) + 1, z0: r.cz + 2, z1: r.cz + hz - 2 });
@@ -138,6 +138,8 @@ function furnishRoom(floor, r, stamp) {
   // Torches along the back wall, standing braziers at the front.
   for (let x = r.x0 + 2.5; x < r.x1 - 1; x += 4.5) if (!r.gates.n || Math.abs(x - r.cx) > 3) r.torches.push({ x, z: r.z0 + 0.22, y: 1.9, wall: true, seed: rng.next() * 9 });
   for (const s of [-1, 1]) { const x = r.cx + s * (hx - 0.9), z = r.z1 - 0.9; if (!nearGate(x, z, 3)) { r.torches.push({ x, z, y: 1.25, wall: false, seed: rng.next() * 9 }); r.blocks.push({ x, z, r: 0.42 }); } }
+  // On the frost floor two standing generators guard the back wall, either side of its door.
+  if (floor.theme.generators) for (const s of [-1, 1]) { const x = r.cx + s * floor.theme.generators, z = r.z0 + 0.95; if (!nearPortal(x, z) && !r.crystals.some((c) => dist2d(c.x, c.z, x, z) < 1.3)) { r.torches.push({ x, z, y: 1.6, wall: false, seed: 4.3 + s * 2.1 }); r.blocks.push({ x, z, r: 0.42 }); } }
   for (let x = r.x0 + 4.7; x < r.x1 - 2; x += 4.5) if (!r.gates.n || Math.abs(x - r.cx) > 3.4) r.decor.push({ kind: 'banner', x, z: r.z0 + 0.1 });
   for (let i = 0; i < 9; i++) {
     const side = rng.int(0, 3), x = side < 2 ? rng.range(r.x0 + 1, r.x1 - 1) : side === 2 ? r.x0 + 0.7 : r.x1 - 0.7, z = side === 0 ? r.z0 + 0.7 : side === 1 ? r.z1 - 0.6 : rng.range(r.z0 + 1, r.z1 - 1);
@@ -147,7 +149,9 @@ function furnishRoom(floor, r, stamp) {
   }
   for (const p of r.pillars) r.blocks.push({ x: p.x, z: p.z, r: 0.72 });
   for (const c of r.crystals) r.blocks.push({ x: c.x, z: c.z, r: 0.55 * c.size, crystal: c });
-  const lit = r.kind === 'battle' || r.kind === 'elite' ? 3.3 : r.kind === 'boss' ? 5.4 : 3.6;
+  // Only the first shrine keeps a glass rosette, and only the throne a rune circle; brooks run where no channel was dug.
+  const ring = r.kind === 'boss' ? 6.2 : r.kind === 'shrine' && floor.index === 0 ? 3.4 : 0;
   r.rect = new Float32Array([r.x0, r.z0, r.x1, r.z1]);
-  r.rosette = new Float32Array([r.cx, r.cz, lit, 0.1]);
+  r.rosette = new Float32Array([r.cx, r.cz, ring, 0.1]);
+  r.brook = new Float32Array(floor.theme.brook && !r.pools.length && !ring ? [Math.sin(r.cx) * 1.2 + 1.4, r.cz, 1.05] : [0, 0, 0]);
 }
