@@ -46,12 +46,12 @@ class Hud {
     [...byId('bag-cells').children].forEach((el, i) => { const it = h.bag[i]; fill(el, it, it && itemScore(it) > itemScore(h.gear[it.slot]) ? 'better' : ''); });
     this.skills.attack.children[0].src = itemIcon(h.gear.weapon);
   }
-  itemCard(item, compare) {
+  itemCard(item, compare, brief) {
     const worn = this.game.hero.gear[item.slot], delta = compare && worn && worn !== item ? itemScore(item) - itemScore(worn) : 0;
-    return `<div class="item" style="--tint:${RARITIES[item.rarity].hex}"><img src="${itemIcon(item)}" alt=""><div><h4>${item.name}</h4><small>${RARITIES[item.rarity].name} ${item.slot === 'weapon' ? WEAPONS[item.kind].noun.toLowerCase() : item.slot}, level ${item.level}</small>${itemLines(item).map((l) => `<p>${l}</p>`).join('')}${delta ? `<p class="${delta > 0 ? 'gain' : 'loss'}">${delta > 0 ? '\u25B2 Better' : '\u25BC Weaker'} than worn (${delta > 0 ? '+' : ''}${delta})</p>` : ''}</div></div>`;
+    return `<div class="item" style="--tint:${RARITIES[item.rarity].hex}"><img src="${itemIcon(item)}" alt=""><div><h4>${item.name}</h4><small>${RARITIES[item.rarity].name} ${item.slot === 'weapon' ? WEAPONS[item.kind].noun.toLowerCase() : item.slot}, level ${item.level}</small>${itemLines(item, brief).map((l) => `<p>${l}</p>`).join('')}${delta ? `<p class="${delta > 0 ? 'gain' : 'loss'}">${delta > 0 ? '\u25B2 Better' : '\u25BC Weaker'} than worn (${delta > 0 ? '+' : ''}${delta})</p>` : ''}</div></div>`;
   }
   showTip(item, near) { const tip = byId('item-tip'), box = near.getBoundingClientRect(); tip.innerHTML = this.itemCard(item, true); tip.hidden = false; tip.style.left = `${Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, box.left - tip.offsetWidth - 10))}px`; tip.style.top = `${Math.max(8, Math.min(innerHeight - tip.offsetHeight - 8, box.top - tip.offsetHeight / 2))}px`; }
-  showLoot(item) { const el = byId('loot-panel'); el.innerHTML = this.itemCard(item, true); el.classList.add('shown'); this.lootLeft = 5; this.refreshGear(); }
+  showLoot(item) { const el = byId('loot-panel'); el.innerHTML = `<h3>${item.rarity > 2 ? 'Rare find' : 'Loot'}</h3>${this.itemCard(item, true, true)}`; el.classList.add('shown'); this.lootLeft = 5; this.refreshGear(); }
   showBanner(title, sub, seconds) { const el = byId('banner'); el.children[0].textContent = title; el.children[1].textContent = sub; el.classList.add('shown'); this.bannerLeft = seconds; }
 
   questLines() {

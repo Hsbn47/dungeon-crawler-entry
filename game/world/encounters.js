@@ -61,7 +61,7 @@ function updateEncounter(game, room, dt) {
 }
 
 function winRoom(game, room) {
-  room.fighting = false; room.cleared = true; room.rosette[3] = 2.2; game.audio.play('cleared'); game.audio.mood = 'calm';
+  room.fighting = false; room.cleared = true; room.rosette[3] = 1.1; game.audio.play('cleared'); game.audio.mood = 'calm';
   game.effects.lay('shock', room.cx, room.cz, 7, game.floor.theme.glass[0], 0.9, { y: 0.1, grow: 1, sweep: true, power: 2.4 });
   const h = game.hero; h.heal(h.stats.maxHp * 0.08); h.mp = Math.min(h.stats.maxMp, h.mp + h.stats.maxMp * 0.3);
   if (room.holdsKey) game.drops.push(makeDrop(room.holdsKey === 'gold' ? 'keyGold' : 'keyViolet', room.cx, room.cz, { vx: 0, vz: 0 }));

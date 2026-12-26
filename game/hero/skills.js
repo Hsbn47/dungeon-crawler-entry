@@ -20,14 +20,14 @@ function castSkill(game, hero, id) {
 function castNova(game, hero) {
   const radius = 4.4 * hero.stats.nova, { x, z } = hero, e = game.effects;
   game.audio.play('nova'); game.camera.shake(0.4);
-  e.lay('shock', x, z, radius * 1.1, NOVA_COLOR, 0.5, { y: 0.1, grow: 1, sweep: true, power: 3.4 });
-  e.lay('rune', x, z, radius, NOVA_COLOR, 0.75, { y: 0.07, power: 1.7 });
-  e.lay('burst', x, z, radius, COMET_COLOR, 0.45, { y: 0.12, sweep: true, power: 2.4 });
+  e.lay('shock', x, z, radius * 1.1, NOVA_COLOR, 0.5, { y: 0.1, grow: 1, sweep: true, power: 2.2 });
+  e.lay('rune', x, z, radius, NOVA_COLOR, 0.75, { y: 0.07, power: 1.1 });
+  e.lay('burst', x, z, radius, COMET_COLOR, 0.45, { y: 0.12, sweep: true, power: 1.2 });
   for (let i = 0; i < 26; i++) {
     const a = i / 26 * TAU, c = i % 2 ? NOVA_COLOR : COMET_COLOR;
     e.spawn({ kind: 'splinter', x: x + Math.sin(a) * 0.7, y: 0.7, z: z + Math.cos(a) * 0.7, vx: Math.sin(a) * radius * 2.6, vy: 2.2, vz: Math.cos(a) * radius * 2.6, size: 0.34, life: 0.55, drag: 2.2, gravity: 5, spin: 9, color: c, power: 3 });
   }
-  e.flashLight(x, 1.6, z, NOVA_COLOR, 12, radius * 2.4, 0.45);
+  e.flashLight(x, 1.6, z, NOVA_COLOR, 4, radius * 2, 0.45);
   game.blast(x, z, radius, hero.power() * 2.2 * hero.stats.nova, { kind: 'magic', color: NOVA_COLOR, push: 7, stun: 0.35 });
   strikeScenery(game, (px, pz, r) => dist2d(px, pz, x, z) < radius + r, 1.4);
 }

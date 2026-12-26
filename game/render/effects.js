@@ -44,10 +44,10 @@ class Effects {
     }
   }
   hitSpark(x, y, z, color, dir, critical) {
-    this.spawn({ kind: 'star', x, y, z, life: critical ? 0.26 : 0.17, size: critical ? 2.0 : 1.15, grow: critical ? 3 : 2, power: critical ? 4.5 : 3, color: mixRgb(color, [1, 1, 1], 0.5), turn: Math.random() * 3 });
+    this.spawn({ kind: 'star', x, y, z, life: critical ? 0.26 : 0.17, size: critical ? 1.7 : 1.0, grow: critical ? 3 : 2, power: critical ? 3 : 2, color: mixRgb(color, [1, 1, 1], 0.5), turn: Math.random() * 3 });
     this.spray(critical ? 16 : 8, x, y, z, color, critical ? 7 : 5, { dir, lead: 3, particle: { kind: 'streak', size: 0.22, stretch: 0.28, power: 3.4, life: 0.26 } });
     this.spray(critical ? 9 : 4, x, y, z, color, 4, { dir, lead: 2, particle: { kind: 'splinter', size: 0.14, power: 1.6, solid: 0.8, life: 0.5 } });
-    this.flashLight(x, y + 0.4, z, color, critical ? 7 : 4, 5, 0.16);
+    this.flashLight(x, y + 0.4, z, color, critical ? 3 : 1.6, 4, 0.16);
   }
   slashArc(x, z, dir, reach, span, color, life = 0.2, y = 0.75) { this.lay('slash', x, z, reach, color, life, { y, turn: dir, span, sweep: true, power: 2.3, solid: 0 }); }
   shockwave(x, z, size, color, life = 0.45) {
@@ -57,8 +57,8 @@ class Effects {
   shatter(x, y, z, color, n = 26) {
     this.spray(n, x, y, z, color, 7.5, { lift: 3, particle: { kind: 'splinter', size: 0.24, power: 1.9, solid: 0.7, life: 0.8 } });
     this.spray(Math.round(n * 0.6), x, y, z, color, 4, { particle: { kind: 'star', size: 0.34, power: 3, gravity: 2, life: 0.6 } });
-    this.spawn({ kind: 'glow', x, y, z, size: 1.6, grow: 5, life: 0.3, power: 2, color });
-    this.flashLight(x, y + 0.5, z, color, 9, 8, 0.35);
+    this.spawn({ kind: 'glow', x, y, z, size: 1.3, grow: 3, life: 0.25, power: 0.9, color });
+    this.flashLight(x, y + 0.5, z, color, 3, 6, 0.35);
   }
   puff(x, y, z, color, n = 6, size = 0.5) {
     for (let i = 0; i < n; i++) { const a = Math.random() * TAU; this.spawn({ kind: 'smoke', x: x + Math.cos(a) * 0.2, y, z: z + Math.sin(a) * 0.2, vx: Math.cos(a) * 1.6, vy: 0.8, vz: Math.sin(a) * 1.6, size, grow: 0.9, life: 0.5 + Math.random() * 0.3, power: 0.6, solid: 0.6, color, spin: 1 }); }

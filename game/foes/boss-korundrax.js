@@ -125,5 +125,3 @@ const KORUNDRAX = {
     game.effects.decal('rune', m.x, 0.05, m.z, 4.4, hot, { power: 0.6, turn: t * 0.25 });
   },
 };
-
-const BESTIARY = { wobblet: WOBBLET, snikkit: SNIKKIT, rattlebow: RATTLEBOW, grumblok: GRUMBLOK, cairnback: CAIRNBACK, hexwick: HEXWICK, cindrake: CINDRAKE, snapchest: SNAPCHEST, korundrax: KORUNDRAX };

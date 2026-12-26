@@ -73,14 +73,14 @@ function drawDrop(pen, d, game) {
 function drawGearDrop(pen, d, game, t, y) {
   const it = d.item, c = RARITIES[it.rarity].rgb, e = game.effects, k = 0.45 + it.rarity * 0.22;
   pen.save().move(d.x, y + 0.25, d.z).yaw(t * 1.3).style(0, 0.5, 0.03);
-  if (it.slot === 'weapon') pen.roll(0.5).move(0, -0.45, 0).size(0.85); else pen.size(1.25);
+  if (it.slot === 'weapon') pen.roll(0.5).move(0, -0.4, 0).size(1.15); else pen.size(1.75);
   if (it.slot === 'weapon') drawWeapon(pen, it.kind, it.rarity, t); else drawGearPiece(pen, it.slot, c);
   pen.back(); pen.mat('matte');
   lightPillar(game, d.x, d.z, c, k);
-  e.decal('rune', d.x, 0.045, d.z, 0.95 + it.rarity * 0.12, c, { power: 0.8 + k * 0.6, turn: t * 0.5 });
-  e.sprite('glow', d.x, y + 0.3, d.z, 1.1 + it.rarity * 0.18, c, 0.4 + k * 0.4);
+  e.decal('rune', d.x, 0.045, d.z, 0.95 + it.rarity * 0.12, c, { power: 0.55 + k * 0.3, turn: t * 0.5 });
+  e.sprite('glow', d.x, y + 0.3, d.z, 1.1 + it.rarity * 0.18, c, 0.2 + k * 0.15);
   if (Math.random() < 0.05 + it.rarity * 0.07) e.spawn({ kind: 'star', x: d.x + Math.random() - 0.5, y: 0.3, z: d.z + Math.random() - 0.5, vy: 1.6 + Math.random(), life: 1, size: 0.17, color: c, power: 2.6, drag: 0.3 });
-  game.lights.push({ x: d.x, y: 0.9, z: d.z, radius: 3.4 + it.rarity * 0.5, color: c, power: 1.4 + it.rarity * 0.7 });
+  game.lights.push({ x: d.x, y: 0.9, z: d.z, radius: 3.4 + it.rarity * 0.5, color: c, power: 1.0 + it.rarity * 0.45 });
 }
 function drawGearPiece(pen, slot, c) {
   pen.mat('metal');
@@ -91,6 +91,6 @@ function drawGearPiece(pen, slot, c) {
   pen.mat('matte');
 }
 function lightPillar(game, x, z, c, power) {
-  game.effects.beam([x, 0, z], [x, 3.6 + power, z], 0.34, c, 0.55 * power + 0.15);
-  game.effects.beam([x, 0, z], [x, 2.4 + power, z], 0.13, mixRgb(c, [1, 1, 1], 0.5), 0.5 * power + 0.1);
+  game.effects.beam([x, 0, z], [x, 3.6 + power, z], 0.3, c, 0.4 * power + 0.1);
+  game.effects.beam([x, 0, z], [x, 2.4 + power, z], 0.13, mixRgb(c, [1, 1, 1], 0.5), 0.3 * power + 0.05);
 }

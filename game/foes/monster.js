@@ -1,4 +1,4 @@
-// What every monster shares: health, stagger, steering, elite affixes and the draw frame its species fills in.
+// What every monster shares: health, stagger, steering, elite affixes, the draw frame, and the list of species.
 'use strict';
 
 const ELITE_AFFIXES = {
@@ -12,7 +12,7 @@ class Monster {
   constructor(kind, x, z, level, o = {}) {
     const spec = BESTIARY[kind];
     Object.assign(this, { kind, spec, x, z, y: 0, level, vx: 0, vz: 0, kx: 0, kz: 0, face: Math.random() * TAU, state: 'enter', t: 0, alive: true, flash: 0, stun: 0, seed: Math.random() * 100, hurtAge: 9, elite: null, name: spec.name, spawning: 0.7, wait: Math.random() * 0.6, squash: 0, pace: 1, side: Math.random() < 0.5 ? -1 : 1, beamWeak: spec.beamWeak || 1, dying: 0 });
-    const grow = 1.45 + (level - 1) * 0.55, scale = (o.scale || 1);
+    const grow = 1.45 + (level - 1) * 0.68, scale = (o.scale || 1);
     this.scale = scale; this.maxHp = spec.hp * grow * (o.hp || 1); this.damage = spec.damage * (1.4 + (level - 1) * 0.27) * (o.damage || 1);
     this.r = spec.r * scale; this.height = spec.height * scale; this.xp = spec.xp * (o.xp || 1); this.worth = o.worth === undefined ? 1 : o.worth;
     if (o.elite) {
@@ -54,7 +54,7 @@ class Monster {
   draw(pen, game) {
     const enter = this.spawning > 0 ? easeBack(1 - this.spawning / 0.7) : 1, s = this.scale * enter, e = game.effects, sq = this.squash;
     const wobble = this.stun > 0 ? Math.sin(this.t * 40) * 0.05 : 0;
-    pen.save().move(this.x, this.y, this.z).yaw(this.face + wobble).size(s * (1 + sq * 0.35), s * (1 - sq * 0.4), s * (1 + sq * 0.35)).style(this.flash * 6, 0.6, this.elite ? 0.07 : 0.036);
+    pen.save().move(this.x, this.y, this.z).pitch(this.spec.boss ? -0.12 : CAMERA_LEAN).yaw(this.face + wobble).size(s * (1 + sq * 0.35), s * (1 - sq * 0.4), s * (1 + sq * 0.35)).style(this.flash * (this.spec.boss ? 1.6 : 6), 0.6, this.elite ? 0.07 : 0.036);
     this.spec.draw(pen, this, game);
     pen.back();
     e.decal('shade', this.x, 0.022, this.z, this.r * (1.7 - Math.min(0.6, this.y * 0.25)), [0, 0, 0], { solid: 0.55 });
@@ -80,3 +80,5 @@ function drawLegs(pen, m, gap, hip, size, color, foot, stride = 1) {
   const step = Math.sin(m.t * 9 * m.pace + m.seed) * clamp(Math.hypot(m.vx, m.vz) / 3, 0, 1) * 0.3 * stride;
   for (const e of [-1, 1]) pen.put('soft', e * gap, hip * 0.55, step * e * 0.5, size * 0.75, hip * 0.55, size * 0.75, color).put('soft', e * gap, size * 0.55, step * e + size * 0.25, size, size * 0.55, size * 1.35, foot);
 }
+
+const BESTIARY = { wobblet: WOBBLET, snikkit: SNIKKIT, rattlebow: RATTLEBOW, grumblok: GRUMBLOK, cairnback: CAIRNBACK, hexwick: HEXWICK, cindrake: CINDRAKE, snapchest: SNAPCHEST, korundrax: KORUNDRAX };

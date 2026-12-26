@@ -2,6 +2,8 @@
 'use strict';
 
 const HERO_BASE = { maxHp: 120, maxMp: 70, speed: 6.1, crit: 0.07, critPower: 1.85, dashes: 1 };
+// Figures lean back from the high camera, so faces show and not only the tops of heads.
+const CAMERA_LEAN = -0.34;
 const DASH = { time: 0.2, speed: 21, rest: 0.95 };
 
 class Hero {
@@ -17,7 +19,7 @@ class Hero {
   // Rebuilds the stat sheet from level, boons and everything worn.
   recount() {
     const lv = this.level - 1;
-    const s = { maxHp: HERO_BASE.maxHp + lv * 6, maxMp: HERO_BASE.maxMp + lv * 4, base: 4 + lv * 1.5, might: 1, haste: 1, crit: HERO_BASE.crit, critPower: HERO_BASE.critPower, speed: HERO_BASE.speed, guard: 0, leech: 0, luck: 0, manaFlow: 1, beamSplit: 2, beamHops: 3, beamPower: 1.25, crystalRest: 1, nova: 1, comets: 1, dashes: HERO_BASE.dashes };
+    const s = { maxHp: HERO_BASE.maxHp + lv * 6, maxMp: HERO_BASE.maxMp + lv * 4, base: 4 + lv * 1.2, might: 1, haste: 1, crit: HERO_BASE.crit, critPower: HERO_BASE.critPower, speed: HERO_BASE.speed, guard: 0, leech: 0, luck: 0, manaFlow: 1, beamSplit: 2, beamHops: 3, beamPower: 1.25, crystalRest: 1, nova: 1, comets: 1, dashes: HERO_BASE.dashes };
     for (const k in this.boons) for (let i = 0; i < this.boons[k]; i++) BOONS[k].apply(s);
     for (const slot of GEAR_SLOTS) {
       const it = this.gear[slot];
@@ -101,10 +103,10 @@ class Hero {
 
   draw(pen, game) {
     const t = game.time, gear = this.gear, pace = clamp(Math.hypot(this.vx, this.vz) / 6, 0, 1.4), step = Math.sin(this.walk) * pace, bob = Math.abs(Math.cos(this.walk)) * 0.07 * pace;
-    const plate = gear.armor ? mixRgb(rgb('#f3f1ff'), RARITIES[gear.armor.rarity].rgb, gear.armor.rarity * 0.11) : rgb('#e4e6fa'), gold = rgb('#ffbf3f'), red = rgb('#ee2747'), dark = rgb('#2b2550'), skin = rgb('#ffcf9f');
-    const helm = gear.helm ? mixRgb(rgb('#ffffff'), RARITIES[gear.helm.rarity].rgb, 0.12 + gear.helm.rarity * 0.12) : rgb('#f4f4ff'), kind = this.weaponKind();
+    const plate = gear.armor ? mixRgb(rgb('#d6daf4'), RARITIES[gear.armor.rarity].rgb, gear.armor.rarity * 0.11) : rgb('#e4e6fa'), gold = rgb('#ffbf3f'), red = rgb('#ee2747'), dark = rgb('#2b2550'), skin = rgb('#ffcf9f');
+    const helm = gear.helm ? mixRgb(rgb('#d9def6'), RARITIES[gear.helm.rarity].rgb, 0.1 + gear.helm.rarity * 0.08) : rgb('#d3d8f2'), kind = this.weaponKind();
     const s = clamp(this.swing / this.swingTime, 0, 1), swinging = this.swing < this.swingTime + 0.12;
-    pen.save().move(this.x, bob, this.z).yaw(this.face).size(1.12).style(this.flash * 5, 0.75, 0.034);
+    pen.save().move(this.x, bob, this.z).pitch(CAMERA_LEAN).yaw(this.face).size(1.28).style(this.flash * 5, 0.75, 0.034);
     if (this.dashTime > 0) pen.pitch(0.5);
     for (const side of [-1, 1]) {
       const swingLeg = step * side * 0.32;
@@ -115,7 +117,7 @@ class Hero {
     pen.mat('metal').put('soft', 0, 0.3, 0, 0.33, 0.31, 0.25, plate).put('soft', 0, 0.06, 0, 0.3, 0.06, 0.25, gold).put('gem', 0, 0.36, 0.25, 0.09, 0.13, 0.06, rgb('#26d8ff'), 1.6).mat('matte');
     pen.save().move(0, 0.56, -0.21).pitch(-0.18 - pace * 0.62 - Math.sin(t * 5 + this.walk) * 0.05).put('drape', 0, 0, 0, 0.45, 0.98, 0.5, red).back();
     // Head: a white helm with a gold crest, a lit visor and a red plume.
-    pen.save().move(0, 0.93, 0.02).pitch(-pace * 0.08);
+    pen.save().move(0, 0.93, 0.02).pitch(-0.16 - pace * 0.08);
     pen.put('soft', 0, -0.06, 0.05, 0.25, 0.2, 0.25, skin).mat('metal').put('dome', 0, 0.0, -0.01, 0.35, 0.36, 0.36, helm).put('soft', 0, -0.03, -0.09, 0.345, 0.2, 0.28, helm).put('ring', 0, 0.02, -0.01, 0.35, 0.36, 0.36, gold);
     pen.mat('matte').put('soft', 0, -0.06, 0.24, 0.21, 0.085, 0.08, rgb('#1b1436'));
     for (const e of [-1, 1]) pen.put('pebble', e * 0.09, -0.055, 0.31, 0.042, 0.06, 0.03, rgb('#6ff2ff'), 3);

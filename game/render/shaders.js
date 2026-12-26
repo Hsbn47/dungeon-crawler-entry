@@ -103,8 +103,9 @@ void main(){
     vec2 q=vWorld.xz; base*=flagstone(q,N,gloss);
     base=rosette(q-uRosette.xy,base,N,glow,gloss);
     float d=min(min(q.x-uRoomRect.x,uRoomRect.z-q.x),min(q.y-uRoomRect.y,uRoomRect.w-q.y));
-    float line=smoothstep(.05,.0,abs(d-1.02)-.06)*step(.0,d); float dash=step(.12,fract((q.x+q.y)*.5));
-    base=mix(base,vec3(.85,.55,.18),line*.75*dash); glow+=vec3(1.,.55,.15)*line*dash*.10;
+    // A brass inlay frames the room, with a diamond set where its two strips part.
+    float strip=smoothstep(.035,.015,min(abs(d-.86),abs(d-1.14)))*step(0.,d); vec2 cell=vec2(d-1.,(abs(q.x-uRoomRect.x-d)<.01||abs(uRoomRect.z-q.x-d)<.01)?fract(q.y*.5)*2.-1.:fract(q.x*.5)*2.-1.);
+    float stud=smoothstep(.13,.10,abs(cell.x)+abs(cell.y)*.7); base=mix(base,vec3(.50,.31,.10),max(strip,stud)*.85); gloss=max(gloss,max(strip,stud)*.6);
     ao=mix(.45,1.,smoothstep(-.1,1.5,d)); if(d<0.) ao=.85;
   } else if(mat==2.){
     vec3 axis=abs(N.x)>.5?vec3(0.,0.,1.):vec3(1.,0.,0.); vec2 p=abs(N.x)>.5?vWorld.zy:vWorld.xy;
@@ -113,7 +114,7 @@ void main(){
     float k=fbm(vWorld.xz*1.7); base*=mix(uStoneA,uStoneB,.55+.5*k)*(1.0+.3*vnoise(vWorld.xz*9.));
   } else if(mat==3.||mat==4.){
     vec2 p=vWorld.xz; float a=fbm(p*1.1+vec2(uTime*.22,uTime*.13)),b=fbm(p*2.3-vec2(uTime*.17,-uTime*.2));
-    if(mat==3.){ float c=pow(1.-abs(a-b)*2.2,6.); base=mix(vec3(.01,.11,.17),vec3(.03,.34,.42),a); glow=vec3(.12,.75,.85)*max(c,0.)*.55; gloss=1.6; }
+    if(mat==3.){ float c=pow(1.-abs(a-b)*2.2,6.); base=mix(vec3(.01,.11,.17),vec3(.03,.34,.42),a); glow=vec3(.12,.75,.85)*max(c,0.)*.55; gloss=.6; }
     else { float c=smoothstep(.36,.70,a*.6+b*.5); base=mix(vec3(.9,.14,.02),vec3(.10,.02,.03),c); glow=mix(vec3(2.6,.72,.08),vec3(.30,.02,.01),c); }
     N=normalize(vec3((a-.5)*.7,1.,(b-.5)*.7));
   } else if(mat==5.){
@@ -134,9 +135,11 @@ void main(){
     float w=max(dot(N,d)*.78+.22,0.); light+=uLightColor[i].rgb*at*w*mix(ao,1.,.5);
     spec+=uLightColor[i].rgb*pow(max(dot(N,normalize(d+V)),0.),36.)*gloss*at*.55;
   }
+  // Lamps add up without bleaching: past a point, more light deepens colour instead of whitening it.
+  float peak=max(light.r,max(light.g,light.b)); if(peak>1.35) light*=(1.35+(peak-1.35)*.22)/peak; spec=min(spec,vec3(.9));
   vec3 c=base*light+spec+glow;
   if(rim>0.) c+=mix(vec3(.55,.7,1.),base*2.,.45)*pow(1.-max(dot(N,V),0.),3.)*rim*(.35+.65*smoothstep(-.3,.6,N.y));
-  c=mix(c,vec3(2.2,2.1,1.9),clamp(vFx.x,0.,1.)*.82);
+  c=mix(c,base*1.5+vec3(.75,.62,.5),clamp(vFx.x,0.,1.)*.7);
   float edge=mat==1.||mat==2.||mat==8.||mat==3.||mat==4.?uReveal:1.;
   outColor=vec4(c*edge,1.);
 }`;

@@ -18,11 +18,12 @@ const HELPERS = `
   const wear = (h, list) => { for (const [slot, rarity, kind, perk] of list) { const it = rollItem(g.rng, h.level, 0, { slot, rarity, kind }); h.gear[slot] = it; } h.recount(); h.hp = h.stats.maxHp; h.mp = h.stats.maxMp; };
   const place = (kind, x, z, o) => { const m = g.addMonster(kind, x, z, o); m.spawning = 0; m.t = 1; m.face = Math.atan2(g.hero.x - x, g.hero.z - z); return m; };
   const aim = (x, z) => { const p = g.camera.project(x, 0.7, z); g.input.mouse.x = p.x; g.input.mouse.y = p.y; g.aimPoint = { x, z }; };
+  const settle = () => { g.effects.clear(); g.labels.floats.length = 0; };
   const look = (x, z, d) => { g.shot = true; g.camera.distance = g.camera.wantDistance = d; g.camera.trauma = 0; g.camera.snapTo(x, z); g.camera.update(0, x, z, W, H); };
   const run = (seconds, each) => { for (let t = 0; t < seconds; t += 1 / 60) { if (each) each(t); g.step(1 / 60); } };
   const show = () => { g.hud.refreshGear(); g.camera.trauma = 0; g.camera.update(0, g.camera.focus[0], g.camera.focus[2], W, H); g.drawFrame(); g.hud.slow = 0; g.hud.update(0.001); g.minimap.rest = 0; g.minimap.update(0.001); };
 `;
-const SCENES = require('./scenes.cjs');
+const SCENES = require(process.env.SCENES || './scenes.cjs');
 
 (async () => {
   const wanted = process.argv.slice(2), out = process.env.SHOTS_DIR || join(__dirname, '..', 'screenshots');
