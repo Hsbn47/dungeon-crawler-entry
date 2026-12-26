@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shatterlume</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="dungeon-view" aria-label="The dungeon, seen from above"></canvas>
+<canvas id="label-layer"></canvas>
+<section id="hud" hidden>
+  <div id="hero-panel" class="cut">
+    <canvas id="portrait" width="200" height="200"></canvas><b id="level-badge">1</b>
+    <div id="health-bar" class="bar"><i></i><i></i><span></span></div>
+    <div id="mana-bar" class="bar"><i></i><i></i><span></span></div>
+    <div id="purse"></div>
+  </div>
+  <div id="quest-panel" class="cut"><h3></h3><ul></ul></div>
+  <div id="boss-bar"><h2></h2><div class="bar"><i></i><i></i><span></span></div><div id="boss-shell"></div></div>
+  <div id="minimap-panel" class="cut"><h3></h3><canvas id="minimap" width="440" height="300"></canvas><div id="keyring"></div></div>
+  <div id="loot-panel" class="cut"></div>
+  <div id="banner"><h1></h1><p></p></div>
+  <div id="skill-bar" class="cut"></div>
+  <div id="inventory-dock" class="cut"><h3>Equipped</h3><div id="worn-gear"></div><h3>Bag <small>click to equip, right-click to salvage</small></h3><div id="bag-cells"></div></div>
+  <div id="xp-bar"><i></i><span></span></div>
+</section>
+<section id="floor-map" class="sheet" hidden><canvas id="map-canvas"></canvas></section>
+<section id="character-sheet" class="sheet" hidden></section>
+<section id="boon-cards" class="sheet" hidden></section>
+<section id="title-screen" class="sheet" hidden></section>
+<section id="pause-screen" class="sheet" hidden></section>
+<section id="end-screen" class="sheet" hidden></section>
+<div id="item-tip" class="cut" hidden></div>
+<script src="src/core/math.js"></script>
+<script src="src/world/themes.js"></script>
+<script src="src/world/floor-plan.js"></script>
+<script src="src/world/encounters.js"></script>
+<script src="src/world/crystals.js"></script>
+<script src="src/world/room-things.js"></script>
+<script src="src/world/loot-drops.js"></script>
+<script src="src/world/collision.js"></script>
+<script src="src/world/room-mesh.js"></script>
+<script src="src/world/scenery.js"></script>
+<script src="src/hero/hero.js"></script>
+<script src="src/hero/weapons.js"></script>
+<script src="src/hero/skills.js"></script>
+<script src="src/hero/gear.js"></script>
+<script src="src/hero/boons.js"></script>
+<script src="src/monsters/monster.js"></script>
+<script src="src/monsters/wobblet-slime.js"></script>
+<script src="src/monsters/snikkit-goblin.js"></script>
+<script src="src/monsters/rattlebow-archer.js"></script>
+<script src="src/monsters/grumblok-orc.js"></script>
+<script src="src/monsters/cairnback-golem.js"></script>
+<script src="src/monsters/hexwick-mage.js"></script>
+<script src="src/monsters/cindrake-dragonling.js"></script>
+<script src="src/monsters/snapchest-mimic.js"></script>
+<script src="src/monsters/korundrax-boss.js"></script>
+<script src="src/render/shaders.js"></script>
+<script src="src/render/meshes.js"></script>
+<script src="src/render/model-pen.js"></script>
+<script src="src/render/renderer.js"></script>
+<script src="src/render/camera.js"></script>
+<script src="src/render/effects.js"></script>
+<script src="src/ui/icons.js"></script>
+<script src="src/ui/world-labels.js"></script>
+<script src="src/ui/minimap.js"></script>
+<script src="src/ui/hud.js"></script>
+<script src="src/ui/menus.js"></script>
+<script src="src/core/input.js"></script>
+<script src="src/core/audio.js"></script>
+<script src="src/core/combat.js"></script>
+<script src="src/core/game.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+// Takes the four entry screenshots from the running game: real rooms, monsters, loot and skills, set up through
+// the game's own calls and then played for a moment, exactly as rendered. Usage: node tools/capture.cjs [scene...]
+const { chromium } = require('playwright');
+const { pathToFileURL } = require('node:url');
+const { mkdirSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+
+// Runs inside the page, before each scene: one steady clock, one steady dice.
+const HELPERS = `
+  window.requestAnimationFrame = () => 0;
+  let dice = 7; Math.random = () => { dice = (dice * 16807) % 2147483647; return dice / 2147483647; };
+  const g = window.game, W = 1280, H = 800; g.renderer.locked = true; g.renderer.setQuality(0);
+  const begin = (seed, floor, level) => {
+    document.querySelectorAll('.sheet').forEach((el) => { el.hidden = true; }); g.newRun(seed);
+    const h = g.hero; h.level = level; h.recount(); if (floor) g.enterFloor(floor); g.hud.showBanner('', '', 0); return h;
+  };
+  const enter = (room, cleared, x, z) => { g.floor.rooms.forEach((r) => { if (r.neighbors.includes(room.id)) r.reveal = r.seen ? 1 : 0; }); Object.assign(g.hero, { x, z }); room.seen = true; room.reveal = 1; room.cleared = cleared; g.room = room; room.waves = []; room.wave = 0; room.fighting = !cleared; for (const s in room.gates) room.gates[s].shut = cleared ? 0 : 1; };
+  const wear = (h, list) => { for (const [slot, rarity, kind, perk] of list) { const it = rollItem(g.rng, h.level, 0, { slot, rarity, kind }); h.gear[slot] = it; } h.recount(); h.hp = h.stats.maxHp; h.mp = h.stats.maxMp; };
+  const place = (kind, x, z, o) => { const m = g.addMonster(kind, x, z, o); m.spawning = 0; m.t = 1; m.face = Math.atan2(g.hero.x - x, g.hero.z - z); return m; };
+  const aim = (x, z) => { const p = g.camera.project(x, 0.7, z); g.input.mouse.x = p.x; g.input.mouse.y = p.y; g.aimPoint = { x, z }; };
+  const look = (x, z, d) => { g.shot = true; g.camera.distance = g.camera.wantDistance = d; g.camera.trauma = 0; g.camera.snapTo(x, z); g.camera.update(0, x, z, W, H); };
+  const run = (seconds, each) => { for (let t = 0; t < seconds; t += 1 / 60) { if (each) each(t); g.step(1 / 60); } };
+  const show = () => { g.hud.refreshGear(); g.camera.trauma = 0; g.camera.update(0, g.camera.focus[0], g.camera.focus[2], W, H); g.drawFrame(); g.hud.slow = 0; g.hud.update(0.001); g.minimap.rest = 0; g.minimap.update(0.001); };
+`;
+const SCENES = require('./scenes.cjs');
+
+(async () => {
+  const wanted = process.argv.slice(2), out = process.env.SHOTS_DIR || join(__dirname, '..', 'screenshots');
+  mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  for (const [name, scene] of Object.entries(SCENES)) {
+    if (wanted.length && !wanted.some((w) => name.includes(w))) continue;
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    page.on('pageerror', (e) => console.log(`${name}: ${e.stack}`));
+    await page.goto(pathToFileURL(join(__dirname, '..', 'game', 'index.html')).href);
+    await page.waitForFunction('window.game');
+    const note = await page.evaluate(`(() => { ${HELPERS} ${scene} show(); })()`);
+    if (note) console.log(note);
+    await page.waitForTimeout(700);
+    let quality = 92, bytes;
+    do { bytes = await page.screenshot({ type: 'jpeg', quality }); quality -= 3; } while (bytes.length > 256 * 1024 - 2048);
+    writeFileSync(join(out, `${name}.jpg`), bytes);
+    console.log(`${name}.jpg  ${bytes.length} bytes  quality ${quality + 3}`);
+    await page.close();
+  }
+  await browser.close();
+})();
