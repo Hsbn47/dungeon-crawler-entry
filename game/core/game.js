@@ -8,7 +8,7 @@ class Game extends Combat {
     super();
     this.renderer = new Renderer(canvas); this.camera = new ChaseCamera(); this.effects = new Effects(); this.audio = new SoundBox();
     this.input = new Input(canvas); this.labels = new WorldLabels(labelCanvas); this.flow = new FlowField(); this.lights = [];
-    this.hud = new Hud(this); this.minimap = new Minimap(this); this.menus = new Menus(this);
+    this.hud = new Hud(this); this.minimap = new Minimap(this); this.chart = new DescentMap(this); this.menus = new Menus(this);
     this.time = 0; this.state = 'title'; this.aimPoint = { x: 0, z: 0 }; this.flowRest = 0; this.last = 0; this.fps = 60;
     this.input.onAction = (a) => this.menus.onAction(a);
     this.newRun(Math.floor(Math.random() * 1e9), true);
@@ -16,12 +16,13 @@ class Game extends Combat {
 
   newRun(seed, idle = false) {
     this.seed = seed; this.rng = new Rng(seed); this.hero = new Hero(this.rng); this.elapsed = 0; this.pendingBoons = 0; this.over = false; this.boss = null;
+    this.atlas = FLOOR_THEMES.map((theme, i) => planFloor(i, seed)); this.met = new Set(); this.chain = null;
     this.enterFloor(0);
     if (!idle) { this.state = 'play'; this.hud.refreshGear(); this.save(); }
   }
   enterFloor(index) {
     if (this.floor) for (const r of [...this.floor.rooms, ...this.floor.halls]) this.renderer.freeRoom(r.mesh);
-    const floor = this.floor = planFloor(index, this.seed); paintCrystals(floor.theme);
+    const floor = this.floor = this.atlas[index] = planFloor(index, this.seed); paintCrystals(floor.theme);
     for (const r of floor.rooms) { stockRoom(this, r); r.mesh = this.renderer.uploadRoom(buildRoomMesh(r, floor.theme)); }
     for (const h of floor.halls) { h.mesh = this.renderer.uploadRoom(buildHallMesh(h, floor.theme)); h.rect = new Float32Array([h.x0 - 9, h.z0 - 9, h.x1 + 9, h.z1 + 9]); h.rosette = new Float32Array(4); h.brook = new Float32Array(3); }
     this.resetCombat(); this.effects.clear(); this.drops = []; this.room = null; this.audio.mood = 'calm'; this.audio.root = [45, 43, 47, 40][index];
@@ -29,6 +30,11 @@ class Game extends Combat {
     h.x = start.cx; h.z = start.cz + 1.5; h.vx = h.vz = 0; h.safe = 1; this.camera.snapTo(h.x, h.z);
     start.reveal = 1;
     this.banner(FLOOR_NAMES[index], `Floor ${index + 1} of ${FLOOR_NAMES.length}`, 2.6);
+  }
+  // How far the run has come: floors reached, rooms walked and species met, each out of all there are.
+  tally() {
+    const rooms = this.atlas.flatMap((f) => f.rooms), species = Object.values(BESTIARY).filter((s) => !s.boss);
+    return { floor: this.floor.index + 1, floors: this.atlas.length, seen: rooms.filter((r) => r.seen).length, rooms: rooms.length, met: this.met.size, species: species.length };
   }
   descend() {
     if (this.leaving) return;
@@ -39,17 +45,18 @@ class Game extends Combat {
 
   // Autosave at the top of each floor, so closing the tab costs a floor and not the run.
   save() {
-    const h = this.hero, keep = { seed: this.seed, floor: this.floor.index, elapsed: this.elapsed, hero: { level: h.level, xp: h.xp, hp: h.hp, mp: h.mp, shards: h.shards, kills: h.kills, potions: h.potions, boons: h.boons, bag: h.bag, gear: h.gear } };
+    const h = this.hero, keep = { seed: this.seed, floor: this.floor.index, elapsed: this.elapsed, met: [...this.met], seen: this.atlas.map((f) => f.rooms.filter((r) => r.seen).map((r) => r.id)), hero: { level: h.level, xp: h.xp, hp: h.hp, mp: h.mp, shards: h.shards, kills: h.kills, potions: h.potions, boons: h.boons, bag: h.bag, gear: h.gear } };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(keep)); } catch { /* private windows may refuse storage */ }
   }
   loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } }
   clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing kept */ } }
   resumeRun(keep) {
     this.newRun(keep.seed, true); Object.assign(this.hero, keep.hero); this.elapsed = keep.elapsed; this.hero.recount();
-    this.enterFloor(keep.floor); this.state = 'play'; this.hud.refreshGear();
+    for (let i = 0; i < keep.floor; i++) for (const id of (keep.seen || [])[i] || []) this.atlas[i].rooms[id].seen = true;
+    this.met = new Set(keep.met); this.enterFloor(keep.floor); this.state = 'play'; this.hud.refreshGear();
   }
 
-  addMonster(kind, x, z, o = {}) { const m = new Monster(kind, x, z, o.level || this.floor.theme.level, o); this.monsters.push(m); this.effects.lay('rune', x, z, m.r * 2.2, rgb(m.spec.hue || '#ffffff'), 0.8, { y: 0.06, power: 1.5 }); this.effects.spray(8, x, 0.4, z, rgb(m.spec.hue || '#ffffff'), 3); return m; }
+  addMonster(kind, x, z, o = {}) { const m = new Monster(kind, x, z, o.level || this.floor.theme.level, o); this.monsters.push(m); if (!m.spec.boss) this.met.add(kind); this.effects.lay('rune', x, z, m.r * 2.2, rgb(m.spec.hue || '#ffffff'), 0.8, { y: 0.06, power: 1.5 }); this.effects.spray(8, x, 0.4, z, rgb(m.spec.hue || '#ffffff'), 3); return m; }
   breakUrn(room, u) {
     room.urns.splice(room.urns.indexOf(u), 1); this.audio.play('chomp');
     this.effects.spray(12, u.x, 0.5, u.z, rgb(u.style ? '#e0805a' : '#b47a48'), 4.5, { particle: { kind: 'splinter', size: 0.2, power: 0.9, solid: 1, life: 0.6 } }); this.effects.puff(u.x, 0.3, u.z, [0.4, 0.35, 0.4], 4, 0.4);

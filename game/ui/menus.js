@@ -15,9 +15,9 @@ class Menus {
     const g = this.game; g.audio.wake();
     if (this.choice) { if (action === 'drinkHp') this.choice(0); if (action === 'drinkMp') this.choice(1); return; }
     if (action === 'compact') { g.hud.setCompact(); return; }
-    if (action === 'map' && (g.state === 'play' || g.minimap.open)) { g.minimap.toggle(); g.state = g.minimap.open ? 'map' : 'play'; }
+    if (action === 'map' && (g.state === 'play' || g.chart.open)) { g.chart.toggle(); g.state = g.chart.open ? 'map' : 'play'; }
     else if (action === 'inventory' && (g.state === 'play' || g.state === 'gear')) { if (g.state === 'gear') this.resume('character-sheet'); else this.showGear(); }
-    else if (action === 'pause') { if (g.state === 'play') this.showPause(); else if (g.state === 'paused') this.resume('pause-screen'); else if (g.state === 'gear') this.resume('character-sheet'); else if (g.state === 'map') { g.minimap.toggle(false); g.state = 'play'; } }
+    else if (action === 'pause') { if (g.state === 'play') this.showPause(); else if (g.state === 'paused') this.resume('pause-screen'); else if (g.state === 'gear') this.resume('character-sheet'); else if (g.state === 'map') { g.chart.toggle(false); g.state = 'play'; } }
   }
   resume(id) { this.close(id); this.game.state = 'play'; this.game.input.presses = {}; }
 

@@ -41,6 +41,7 @@ class WorldLabels {
     if (game.state === 'title') return;
     this.k = Math.min(w / 1280, h / 800); this.cam = game.camera;
     if (game.room) for (const side in game.room.gates) this.drawDoorSign(game, game.room.gates[side]);
+    if (game.room && game.room.kind === 'portal') this.drawPortalSign(game);
     this.drawLootNames(game);
     for (const m of game.monsters) this.drawHealth(m);
     if (game.near) this.drawPrompt(game, game.near);
@@ -58,13 +59,18 @@ class WorldLabels {
     g.drawImage(iconCanvas(lock ? 'shut' : kind.icon, color), -s * 0.66, -s * 0.68, s * 1.32, s * 1.32); g.restore();
     this.text(lock ? `${kind.label} (locked)` : kind.label, p.x, p.y + s * 1.62, 15 * k, color, { weight: 800 }); g.globalAlpha = 1;
   }
+  // Over the portal: where it leads.
+  drawPortalSign(game) {
+    const t = game.room.things.find((q) => q.kind === 'portal'), k = this.k, g = this.g, p = this.cam.project(t.x, 4.3, t.z); if (p.behind || game.near === t || game.hud.bannerLeft > 0) return;
+    const y = Math.max(p.y, 112 * k); this.plate(p.x, y, 372 * k, 50 * k, 16 * k, 'rgba(14,16,20,.9)', ROOM_KINDS.portal.color); this.text(`Portal to floor ${game.floor.index + 2}`, p.x, y + 1, 32 * k, ROOM_KINDS.portal.color);
+  }
   // Boxes of the HUD panels now on screen, in pixels, so names can keep clear of them.
   hudBoxes() {
     if (--this.panelRest > 0) return this.panels;
     this.panelRest = 12; this.panels = [];
-    for (const id of ['hero-panel', 'quest-panel', 'minimap-panel', 'skill-bar', 'inventory-dock', 'loot-panel', 'boss-bar', 'wordmark']) {
+    for (const id of ['hero-panel', 'progress', 'chain-call', 'quest-panel', 'minimap-panel', 'skill-bar', 'inventory-dock', 'loot-panel', 'boss-bar', 'wordmark']) {
       const el = document.getElementById(id); if (!el || (id === 'loot-panel' && !el.classList.contains('shown'))) continue;
-      const b = el.getBoundingClientRect(); if (b.width) this.panels.push({ x0: b.left - 8, y0: b.top - 8, x1: b.right + 8, y1: b.bottom + 8 });
+      const b = id === 'loot-panel' ? { left: el.offsetLeft, top: el.offsetTop, right: el.offsetLeft + el.offsetWidth, bottom: el.offsetTop + el.offsetHeight, width: el.offsetWidth } : el.getBoundingClientRect(); if (b.width) this.panels.push({ x0: b.left - 8, y0: b.top - 8, x1: b.right + 8, y1: b.bottom + 8 });
     }
     return this.panels;
   }
@@ -74,10 +80,10 @@ class WorldLabels {
     const near = game.drops.filter((d) => d.kind === 'gear' && dist2d(d.x, d.z, hero.x, hero.z) < 9).sort((a, b) => (dist2d(a.x, a.z, hero.x, hero.z) - a.item.rarity * 2) - (dist2d(b.x, b.z, hero.x, hero.z) - b.item.rarity * 2)).slice(0, LABEL_LIMITS.lootNames);
     for (const d of near) {
       const p = this.cam.project(d.x, d.y + 1.95, d.z), r = RARITIES[d.item.rarity]; if (p.behind || p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue;
-      g.font = `800 ${17 * k}px ${LABEL_FONT}`; const w = g.measureText(d.item.name).width + 40 * k, h = 28 * k; let x = clamp(p.x, w / 2 + 12, W - w / 2 - 12), y = clamp(p.y, h, H - h - 14);
+      g.font = `900 ${27 * k}px ${LABEL_FONT}`; const w = g.measureText(d.item.name).width + 52 * k, h = 58 * k; let x = clamp(p.x, w / 2 + 12, W - w / 2 - 12), y = clamp(p.y, h, H - h - 14);
       for (let tries = 0; tries < 8; tries++) { const hit = taken.find((b) => x - w / 2 < b.x1 && x + w / 2 > b.x0 && y - h / 2 < b.y1 && y + h / 2 > b.y0); if (!hit) break; if (hit.x0 > W * 0.6 && hit.x1 > W - 30) x = hit.x0 - w / 2 - 4; else if (hit.x1 < W * 0.4 && hit.x0 < 30) x = hit.x1 + w / 2 + 4; else y = y < H / 2 ? hit.y1 + h / 2 + 4 : hit.y0 - h / 2 - 4; }
       taken.push({ x0: x - w / 2 - 4, y0: y - h / 2 - 4, x1: x + w / 2 + 4, y1: y + h / 2 + 4 });
-      this.plate(x, y, w, h, 9 * k, 'rgba(17,18,21,.9)', r.hex); g.fillStyle = r.hex; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(d.item.name, x, y + 1);
+      this.plate(x, y, w, h, 14 * k, 'rgba(14,15,18,.92)', r.hex); this.text(d.item.name, x, y - 9 * k, 27 * k, r.hex); this.text(`${r.name} ${d.item.slot}`, x, y + 16 * k, 18 * k, '#ffffff', { weight: 800 });
     }
   }
   drawHealth(m) {

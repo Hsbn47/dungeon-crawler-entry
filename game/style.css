@@ -33,26 +33,30 @@ h1, h2, h3 { font-family: Cambria, Caladea, Georgia, serif; font-weight: 700; le
 #mana-bar i:nth-child(2) { background: linear-gradient(#79c4f2, #2f7fd0 50%, #1f4f92); }
 #purse { position: absolute; left: 5.4rem; top: 3.6rem; display: flex; gap: .7rem; font-weight: 800; font-size: .85rem; align-items: center; text-shadow: 0 .08rem .15rem #000, 0 0 .25rem #000; }
 #purse img { width: 1.1rem; height: 1.1rem; vertical-align: middle; margin-right: .15rem; }
-#quest-panel { position: absolute; left: .9rem; top: 5.9rem; padding: .22rem .8rem .24rem .6rem; font-size: .92rem; font-weight: 700; background: var(--plate); border-left: .2rem solid var(--gold); white-space: nowrap; }
-#quest-panel b { color: var(--gold); font-weight: 800; margin-left: .6rem; }
+#progress { position: absolute; left: .9rem; top: 6rem; display: flex; background: rgba(12, 13, 16, .82); border: .12rem solid var(--gold); }
+#progress div { padding: .1rem .7rem .3rem; text-align: center; } #progress div + div { border-left: .1rem solid rgba(255, 207, 90, .4); }
+#progress b { display: block; font-size: 2.6rem; line-height: 1.02; font-weight: 900; letter-spacing: -.03em; color: #ffd24a; text-shadow: 0 .12rem 0 #000; } #progress i { font-style: normal; color: #fff; }
+#progress span { display: block; font-size: 1.05rem; line-height: 1; font-weight: 900; }
+#quest-panel { position: absolute; left: .9rem; top: 10.9rem; padding: .22rem .8rem .24rem .6rem; font-size: 1.2rem; font-weight: 700; background: var(--plate); border-left: .2rem solid var(--gold); white-space: nowrap; }
 
 /* Top right: a small see-through map with the floor's name and the keys. */
-#minimap-panel { position: absolute; right: .9rem; top: .8rem; width: 12.5rem; padding: .35rem .5rem .4rem; background: rgba(14, 15, 18, .52); border: .08rem solid rgba(194, 150, 63, .6); }
-#minimap-panel h3 { text-align: center; font-family: inherit; font-size: .8rem; font-weight: 700; letter-spacing: 0; color: #fff; white-space: nowrap; } #minimap-panel h3 b { color: var(--gold); font-weight: 800; }
-#minimap { width: 100%; display: block; margin: .15rem 0; opacity: .92; }
+#minimap-panel { position: absolute; right: .9rem; top: .8rem; width: 19.5rem; padding: .4rem .5rem .5rem; background: rgba(12, 13, 16, .8); border: .12rem solid var(--gold); }
+#minimap-panel h3 { text-align: center; font-family: inherit; font-size: 1.3rem; font-weight: 900; letter-spacing: 0; color: #fff; white-space: nowrap; } #minimap-panel h3 b { color: var(--gold); font-weight: 800; }
+#minimap { width: 100%; display: block; margin: .25rem 0 0; }
 #keyring { position: absolute; right: .4rem; bottom: .25rem; display: flex; gap: .4rem; font-weight: 800; font-size: .8rem; }
+#chain-call { position: absolute; right: .9rem; top: 17rem; text-align: right; } #chain-call b, #chain-call span { display: block; font-weight: 900; text-shadow: 0 .14rem 0 #1a1206, 0 0 .35rem #000, 0 0 .5rem #000; } #chain-call b { font-size: 2.5rem; line-height: 1; color: #ffd24a; } #chain-call span { font-size: 1.4rem; color: #fff; }
 #keyring span { display: none; } #keyring span.held { display: inline; }
 #keyring img { width: 1.2rem; height: 1.2rem; vertical-align: middle; }
 
 /* Top centre: the boss, its three phases and its shell; or the game's own name in quiet halls. */
-#boss-bar { position: absolute; left: 50%; top: .7rem; width: 32rem; transform: translateX(-50%); text-align: center; display: none; }
-#boss-bar h2 { font-size: 1.55rem; line-height: 1.1; color: #ffe9c0; text-shadow: 0 .12rem 0 #2a0a0c, 0 0 .4rem #000, 0 0 .8rem #000; margin-bottom: .25rem; }
-#boss-bar h2 small { font: 800 1rem "Inter Display", "Segoe UI", sans-serif; color: #ff8d72; margin-left: .8rem; }
+#boss-bar { position: absolute; left: 50%; top: .4rem; width: 36rem; transform: translateX(-50%); text-align: center; display: none; }
+#boss-bar h2 { display: flex; justify-content: space-between; font: 900 3rem "Inter Display", "Segoe UI", sans-serif; letter-spacing: -.03em; line-height: 1.1; white-space: nowrap; color: #ffe9c0; text-shadow: 0 .12rem 0 #2a0a0c, 0 0 .4rem #000, 0 0 .8rem #000; margin-bottom: .25rem; }
+#boss-bar h2 b { font-weight: 900; color: #ff7a5c; }
 #boss-bar .bar { height: 1.7rem; outline: .13rem solid var(--gold); }
 #boss-bar .bar i:nth-child(2) { background: linear-gradient(#ff6a58, #d8142e 45%, #7a0a1c); }
 #boss-bar .bar s { position: absolute; top: 0; bottom: 0; width: .16rem; background: #ffe9c0; } #boss-bar .bar s:nth-of-type(1) { left: 66%; } #boss-bar .bar s:nth-of-type(2) { left: 33%; }
-#boss-shell { margin-top: .4rem; display: flex; justify-content: center; align-items: center; gap: .3rem; height: 1.7rem; font-weight: 800; font-size: 1rem; color: var(--cream); text-shadow: 0 .1rem .2rem #000, 0 0 .4rem #000; }
-#boss-shell img { width: 1.7rem; height: 1.7rem; } #boss-shell img.gone { filter: grayscale(1) brightness(.45); } #boss-shell em { font-style: normal; color: var(--gold); margin-right: .7rem; } #boss-shell span { margin-left: .3rem; }
+#boss-shell { margin-top: .4rem; display: flex; justify-content: center; align-items: center; gap: .3rem; height: 2rem; font-weight: 800; font-size: 1.25rem; color: var(--cream); text-shadow: 0 .1rem .2rem #000, 0 0 .4rem #000; }
+#boss-shell img { width: 2rem; height: 2rem; } #boss-shell img.gone { filter: grayscale(1) brightness(.45); } #boss-shell em { font-style: normal; color: var(--gold); margin-right: .7rem; } #boss-shell span { margin-left: .3rem; }
 #wordmark { position: absolute; left: 50%; top: .3rem; width: 24rem; transform: translateX(-50%); }
 
 /* Bottom: skills in the middle, a strip of worn gear and bag on the right, experience along the edge. */
@@ -80,7 +84,7 @@ h1, h2, h3 { font-family: Cambria, Caladea, Georgia, serif; font-weight: 700; le
 #hud.compact #purse, #hud.compact #bag-cells { display: none; } #hud.compact #bag-count { display: block; }
 
 /* What you just picked up slides in under the map. */
-#loot-panel { right: .9rem; top: 12.4rem; width: 16rem; transform: translateX(115%); transition: transform .28s cubic-bezier(.2, 1.3, .5, 1); }
+#loot-panel { right: .9rem; top: 17rem; width: 16rem; transform: translateX(115%); transition: transform .28s cubic-bezier(.2, 1.3, .5, 1); }
 #loot-panel.shown { transform: none; } #loot-panel h3 { font-size: .9rem; margin-bottom: .25rem; }
 .item { display: grid; grid-template-columns: 3rem 1fr; gap: .6rem; align-items: start; }
 .item img { width: 3rem; height: 3rem; background: radial-gradient(circle, color-mix(in srgb, var(--tint) 45%, #1a1b1f), #131417); outline: .12rem solid var(--tint); }
@@ -110,5 +114,5 @@ kbd { display: inline-block; min-width: 1.9rem; padding: .1rem .5rem; background
 #character-sheet .stack { max-width: none; gap: .8rem; } #character-sheet h1 { font-size: 2.3rem; }
 #character-sheet .list { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem 1rem; margin: .4rem 0 .7rem; max-height: 15.5rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--brass) transparent; }
 #character-sheet .list .item { cursor: pointer; padding: .15rem; } #character-sheet .list .item p { font-size: .8rem; }
-#floor-map { background: radial-gradient(circle, rgba(34, 36, 42, .72), rgba(8, 9, 11, .9)); } #map-canvas { width: 72rem; height: 45rem; }
+#floor-map { background: #08090b; } #map-canvas { width: 100vw; height: 100vh; }
 input[type=range] { width: 16rem; accent-color: #ffb93a; }

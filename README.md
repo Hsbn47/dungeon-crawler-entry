@@ -6,7 +6,7 @@
 [![rank](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200/Hsbn47/dungeon-crawler-entry/rank.svg)](https://make.fun/bounty/best-dungeon-crawler-game-20261226-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-dungeon-crawler-game-20261226-1200)
 [![reward](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200/Hsbn47/dungeon-crawler-entry/reward.svg)](https://make.fun/bounty/best-dungeon-crawler-game-20261226-1200?utm_source=github&utm_medium=readme&utm_campaign=best-dungeon-crawler-game-20261226-1200)
 
-![The red-cloaked hero before a glowing portal on the mossy first floor, flanked by a slime, a goblin, an archer and an orc](screenshots/1-portal-hall.jpg)
+![The red-cloaked hero before the portal on the mossy first floor: light bends from crystal to crystal and burns a candle mage, between an archer and a goblin](screenshots/1-portal-refraction.jpg)
 
 ## Run it
 
@@ -19,7 +19,7 @@ Open `game/index.html` in desktop Chrome. There is no build step, no library and
 | Right click, Q, R | Comet Shard, Prism Nova, Spectrum Lance (level 4) |
 | Space | Dash through danger |
 | 1, 2 | Health potion, mana potion |
-| E, I, M, H, Esc | Use, gear, map, compact view, pause |
+| E, I, M, H, Esc | Use, gear, map of all four floors, compact view, pause |
 
 ## Four floors
 
@@ -49,8 +49,8 @@ Everything is drawn and played by the code in `game/`: a WebGL2 renderer with sh
 | `game/hero` | The hero, weapons, skills, gear, upgrades |
 | `game/foes` | One file per species, the boss and its ruby shell |
 | `game/render` | Shaders, meshes, lights, camera, effects |
-| `game/ui` | HUD, minimap, menus, labels, icons |
-| `tools` | A bot that plays whole runs, and the script that takes the screenshots |
+| `game/ui` | HUD, minimap, map of the descent, menus, labels, icons |
+| `tools` | A bot that plays whole runs, and the script that takes the screenshots: the bot first plays the run up to the scene, so rooms walked and species met are its own |
 
 `MAKEFUN_OUTPUT_DIR=out node main.ts` writes the entry's `out/dossier.json`. MIT licence.
 
