@@ -40,7 +40,7 @@ class WorldLabels {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     if (game.state === 'title') return;
     this.k = Math.min(w / 1280, h / 800); this.cam = game.camera;
-    if (game.room) for (const side in game.room.gates) this.drawDoorSign(game, game.room.gates[side]);
+    this.signFoot = 0; if (game.room) for (const side in game.room.gates) this.drawDoorSign(game, game.room.gates[side]);
     if (game.room && game.room.kind === 'portal') this.drawPortalSign(game);
     this.drawLootNames(game);
     for (const m of game.monsters) this.drawHealth(m);
@@ -62,7 +62,7 @@ class WorldLabels {
   // Over the portal: where it leads.
   drawPortalSign(game) {
     const t = game.room.things.find((q) => q.kind === 'portal'), k = this.k, g = this.g, p = this.cam.project(t.x, 4.3, t.z); if (p.behind || game.near === t || game.hud.bannerLeft > 0) return;
-    const y = Math.max(p.y, 112 * k); this.plate(p.x, y, 372 * k, 50 * k, 16 * k, 'rgba(14,16,20,.9)', ROOM_KINDS.portal.color); this.text(`Portal to floor ${game.floor.index + 2}`, p.x, y + 1, 32 * k, ROOM_KINDS.portal.color);
+    const y = Math.max(p.y, 112 * k); this.signFoot = y + 52 * k; this.signX = p.x; this.plate(p.x, y, 372 * k, 50 * k, 16 * k, 'rgba(14,16,20,.9)', ROOM_KINDS.portal.color); this.text(`Portal to floor ${game.floor.index + 2}`, p.x, y + 1, 32 * k, ROOM_KINDS.portal.color);
   }
   // Boxes of the HUD panels now on screen, in pixels, so names can keep clear of them.
   hudBoxes() {
@@ -88,8 +88,10 @@ class WorldLabels {
   }
   drawHealth(m) {
     if (m.spec.boss || !m.alive || m.spawning > 0.2 || (m.kind === 'snapchest' && m.state === 'enter')) return;
-    const p = this.cam.project(m.x, m.y + m.height * LOOM + (m.elite ? 0.75 : 0.3), m.z), k = this.k, g = this.g, w = (m.elite ? 124 : 54 + Math.min(34, m.maxHp * 0.12)) * k, h = (m.elite ? 13 : 10) * k, x = p.x - w / 2, y = p.y;
+    const p = this.cam.project(m.x, m.y + m.height * LOOM + (m.elite ? 0.75 : 0.3), m.z), k = this.k, g = this.g, w = (m.elite ? 124 : 54 + Math.min(34, m.maxHp * 0.12)) * k, h = (m.elite ? 13 : 10) * k, x = p.x - w / 2;
     if (p.behind) return;
+    // The keeper's name stays below the portal's sign.
+    const y = m.elite && Math.abs(p.x - this.signX) < 260 * k ? Math.max(p.y, this.signFoot) : p.y;
     g.fillStyle = '#101114'; g.fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle = '#3a2a28'; g.fillRect(x, y, w, h);
     g.fillStyle = '#ffe9c0'; g.fillRect(x, y, w * clamp(m.shown, 0, 1), h); const t = clamp(m.hp / m.maxHp, 0, 1);
     g.fillStyle = m.elite ? '#ffa02e' : '#f0443a'; g.fillRect(x, y, w * t, h); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, y, w * t, h * 0.38);

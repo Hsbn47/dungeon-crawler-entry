@@ -6,7 +6,7 @@
 [![rank](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200/Hsbn47/dungeon-crawler-entry/rank.svg)](https://make.fun/bounty/best-dungeon-crawler-game-20261226-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-dungeon-crawler-game-20261226-1200)
 [![reward](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200/Hsbn47/dungeon-crawler-entry/reward.svg)](https://make.fun/bounty/best-dungeon-crawler-game-20261226-1200?utm_source=github&utm_medium=readme&utm_campaign=best-dungeon-crawler-game-20261226-1200)
 
-![The red-cloaked hero before the portal on the mossy first floor: light bends from crystal to crystal and burns a candle mage, between an archer and a goblin](screenshots/1-portal-refraction.jpg)
+![The red-cloaked hero before the frozen portal of the second floor cuts a crystal: its light burns a stone golem and a candle mage, a small dragon closes in, and an epic blade and a legendary armour lie on the floor](screenshots/1-portal-refraction.jpg)
 
 ## Run it
 

@@ -76,8 +76,8 @@ class Hud {
     for (const id in SKILLS) { const s = SKILLS[id], open = h.level >= s.level; this.setSkill(id, open ? h.skillRest[id] : 0, s.rest, open ? '' : `Lv${s.level}`, open && h.mp >= s.mana); }
     this.setSkill('dash', h.dashCharges > 0 ? 0 : h.dashRest, DASH.rest, h.stats.dashes > 1 ? `${h.dashCharges}` : '', h.dashCharges > 0);
     this.setSkill('hp', 0, 1, `${h.potions.hp}`, h.potions.hp > 0); this.setSkill('mp', 0, 1, `${h.potions.mp}`, h.potions.mp > 0);
-    byId('boss-bar').style.display = boss ? 'block' : 'none';
-    if (boss) { this.setHtml('boss-name', `${boss.name.split(',')[0]}<b>Phase ${boss.phase}/3</b>`); const bar = byId('boss-bar').children[1], share = `${clamp(boss.hp / boss.maxHp, 0, 1) * 100}%`; bar.children[0].style.width = share; bar.children[1].style.width = share; this.setText(bar.children[2], `${Math.max(0, Math.ceil(boss.hp))} / ${Math.round(boss.maxHp)}`); }
+    byId('boss-bar').style.display = boss ? 'block' : 'none'; this.root.classList.toggle('duel', !!boss);
+    if (boss) { this.setHtml('boss-name', boss.name.split(',')[0]); this.setHtml('boss-phase', `Phase ${boss.phase}/${Object.keys(KORUNDRAX.attacks).length}`); const bar = byId('boss-bar').children[1], share = `${clamp(boss.hp / boss.maxHp, 0, 1) * 100}%`; bar.children[0].style.width = share; bar.children[1].style.width = share; this.setText(bar.children[2], `${Math.max(0, Math.ceil(boss.hp))} / ${Math.round(boss.maxHp)}`); }
     this.setHtml('chain-call', this.chainHtml());
     byId('wordmark').hidden = !(this.compact && !boss && this.game.room && (this.game.room.kind === 'portal' || this.game.room.kind === 'start'));
     if ((this.slow -= dt) > 0) return;
@@ -88,7 +88,7 @@ class Hud {
     this.setHtml('keyring', ['gold', 'violet'].map((k) => `<span class="${floor.keys[k] ? 'held' : ''}"><img src="${iconUrl('key', k === 'gold' ? '#ffcf3a' : '#cb6bff')}" alt=""> ${floor.keys[k]}</span>`).join(''));
     this.setHtml('floor-name', `${FLOOR_NAMES[floor.index]} <b>${floor.rooms.filter((r) => r.seen).length}/${floor.rooms.length}</b>`); this.setText(byId('bag-count'), `Bag ${h.bag.length}/${BAG_SIZE}`);
     this.setHtml('progress', this.progressHtml()); this.setHtml('quest-panel', this.questLine());
-    if (boss) this.setHtml('boss-shell', boss.shell > 0 ? '<em>Ruby shell</em>' + Array.from({ length: boss.shellMax }, (_, i) => `<img src="${iconUrl('facet', '#ff2f48')}" class="${i < boss.shell ? '' : 'gone'}" alt="">`).join('') + `<span>${boss.shell < boss.shellMax ? 'cracking under refracted light' : 'strike a crystal to crack it'}</span>` : boss.stun > 0 ? '<em>Shell shattered</em><span>strike now</span>' : '');
+    if (boss) this.setHtml('boss-shell', Array.from({ length: boss.shell > 0 ? boss.shellMax : 0 }, (_, i) => `<img src="${iconUrl('facet', '#ff2f48')}" class="${i < boss.shell ? '' : 'gone'}" alt="">`).join(''));
   }
   setHtml(id, html) { if (this.cache[`h-${id}`] !== html) { this.cache[`h-${id}`] = html; byId(id).innerHTML = html; } }
 }

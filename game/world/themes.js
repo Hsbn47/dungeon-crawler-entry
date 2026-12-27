@@ -12,10 +12,10 @@ const FLOOR_THEMES = [BLOOMGLASS_HOLLOW, THUNDERFROST_VAULT, GILDED_ABYSS, UNLIG
 const FLOOR_NAMES = FLOOR_THEMES.map((t) => t.name);
 // Each floor's colours on the maps: walked rooms, rooms not walked yet, lines, pools, icons and the ground behind.
 const FLOOR_INKS = [
-  { bright: '#3fcf8e', dim: '#1f5a48', line: '#b4ea3a', pool: '#14a9c9', mark: '#0d3a33', deep: '#0f3f36' },
-  { bright: '#5cb2ff', dim: '#26507c', line: '#c3e6ff', pool: '#ffe12e', mark: '#0d2a4a', deep: '#123763' },
-  { bright: '#ffbe2e', dim: '#6e4e1c', line: '#ffe6a0', pool: '#ff3fa6', mark: '#4a2a08', deep: '#563a10' },
-  { bright: '#c9ccd6', dim: '#3a3b44', line: '#d8a43a', pool: '#ffb03a', mark: '#26272b', deep: '#1d1d24' },
+  { bright: '#3fcf8e', dim: '#1f5a48', line: '#b4ea3a', pool: '#14a9c9', mark: '#0d3a33', deep: '#0f3f36', floor: '#0a2620' },
+  { bright: '#5cb2ff', dim: '#26507c', line: '#c3e6ff', pool: '#ffe12e', mark: '#0d2a4a', deep: '#123763', floor: '#0a1d36' },
+  { bright: '#ffbe2e', dim: '#6e4e1c', line: '#ffe6a0', pool: '#ff3fa6', mark: '#4a2a08', deep: '#563a10', floor: '#2b1c06' },
+  { bright: '#c9ccd6', dim: '#3a3b44', line: '#d8a43a', pool: '#ffb03a', mark: '#26272b', deep: '#26262f', floor: '#121217' },
 ];
 
 // What a room is for: its map colour, icon, and the promise shown above the door that leads to it.

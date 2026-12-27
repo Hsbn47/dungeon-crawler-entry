@@ -22,12 +22,22 @@ const HELPERS = `
   const enter = (room, cleared, x, z) => { g.floor.rooms.forEach((r) => { if (r.neighbors.includes(room.id)) r.reveal = r.seen ? 1 : 0; }); Object.assign(g.hero, { x, z }); room.seen = true; room.reveal = 1; room.cleared = cleared; g.room = room; room.waves = []; room.wave = 0; room.fighting = !cleared; for (const s in room.gates) room.gates[s].shut = cleared ? 0 : 1; };
   const wear = (h, list) => { for (const [slot, rarity, kind, perk] of list) { const it = rollItem(g.rng, h.level, 0, { slot, rarity, kind }); h.gear[slot] = it; } h.recount(); h.hp = h.stats.maxHp; h.mp = h.stats.maxMp; };
   const grow = (h, level) => { h.level = level; h.recount(); h.hp = h.stats.maxHp; h.mp = h.stats.maxMp; };
+  // The bot plays the whole run up to the scene: level, worn gear, bag, health and every count stay as it brought them.
+  const arrive = (seed, weapon, until) => {
+    dice = 7; g.time = 0.2; g.camera.seed = 0; g.flowRest = 0; g.lockNag = 0; g.input.keys.clear();
+    const log = bot(seed, false, weapon, false, until); if (log.ended) throw new Error('the bot fell: ' + JSON.stringify(log));
+    g.input.keys.clear(); g.input.held.attack = false; g.input.presses = {}; dice = 7; g.time = 0.2; g.camera.seed = 0; g.chain = null; g.near = null;
+    for (const list of ['monsters', 'shots', 'telegraphs', 'timers', 'drops']) g[list].length = 0;
+    document.querySelectorAll('.sheet').forEach((el) => { el.hidden = true; }); g.hud.showBanner('', '', 0); g.hud.lootLeft = 0; g.hud.setCompact(true);
+    const h = g.hero; Object.assign(h, { cooldown: 0, swing: 9, combo: 0, dashTime: 0, safe: 0 }); for (const s in h.skillRest) h.skillRest[s] = 0; g.room.crystals.forEach((c) => { c.cool = 0; }); return h;
+  };
+  const portalOf = (floor) => (q) => q.floor.index === floor && q.room && q.room.kind === 'portal' && q.floor.rooms.every((r) => r.seen);
   const place = (kind, x, z, o) => { const m = g.addMonster(kind, x, z, o); m.spawning = 0; m.t = 1; m.face = Math.atan2(g.hero.x - x, g.hero.z - z); return m; };
   const aim = (x, z) => { const p = g.camera.project(x, 0.7, z); g.input.mouse.x = p.x; g.input.mouse.y = p.y; g.aimPoint = { x, z }; };
   const settle = () => { g.effects.clear(); g.labels.floats.length = 0; };
   const look = (x, z, d) => { g.shot = true; g.camera.distance = g.camera.wantDistance = d; g.camera.trauma = 0; g.camera.snapTo(x, z); g.camera.update(0, x, z, W, H); };
   const run = (seconds, each) => { for (let t = 0; t < seconds; t += 1 / 60) { if (each) each(t); g.step(1 / 60); } };
-  const show = () => { g.labels.panelRest = 0; g.hud.refreshGear(); g.camera.trauma = 0; g.camera.update(0, g.camera.focus[0], g.camera.focus[2], W, H); g.drawFrame(); g.hud.slow = 0; g.hud.update(0.001); g.minimap.rest = 0; g.minimap.update(0.001); };
+  const show = () => { g.hud.refreshGear(); g.hud.slow = 0; g.hud.update(0.001); g.labels.panelRest = 0; g.camera.trauma = 0; g.camera.update(0, g.camera.focus[0], g.camera.focus[2], W, H); g.drawFrame(); g.hud.slow = 0; g.hud.update(0.001); g.minimap.rest = 0; g.minimap.update(0.001); };
 `;
 const SCENES = require(process.env.SCENES || './scenes.cjs');
 

@@ -1,7 +1,7 @@
 // The map of the whole descent, on key M: all four floors in their own colours, what has been walked, where the hero stands and what is left.
 'use strict';
 
-const CHART = { w: 1280, h: 800, foot: 142, gap: 12, stretch: 1.2 };
+const CHART = { w: 1280, h: 800, foot: 146, gap: 10, stretch: 1.3, unit: 7.2 };
 
 class DescentMap {
   constructor(game) { this.game = game; this.canvas = document.getElementById('map-canvas'); this.open = false; addEventListener('resize', () => { if (this.open) this.draw(); }); }
@@ -21,18 +21,16 @@ class DescentMap {
   }
 
   drawFloor(floor, x, y, w, h) {
-    const g = this.g, { game } = this, here = floor === game.floor, ink = FLOOR_INKS[floor.index], seen = floor.rooms.filter((r) => r.seen).length;
-    const back = g.createLinearGradient(0, y, 0, y + h); back.addColorStop(0, ink.deep); back.addColorStop(1, '#0b0c0f');
-    g.fillStyle = back; g.fillRect(x, y, w, h); g.lineWidth = here ? 7 : 3; g.strokeStyle = here ? '#ffffff' : ink.line; g.strokeRect(x + g.lineWidth / 2, y + g.lineWidth / 2, w - g.lineWidth, h - g.lineWidth);
-    g.fillStyle = ink.bright; g.fillRect(x + 12, y + 12, 52, 52); this.text(`${floor.index + 1}`, x + 38, y + 40, 44, '#ffffff', 'center');
-    this.text(FLOOR_NAMES[floor.index], x + 76, y + 40, 35, ink.bright); this.text(`${seen}/${floor.rooms.length}`, x + w - 16, y + 42, 50, '#ffffff', 'right');
-    this.drawRooms(floor, ink, x + 14, y + 74, w - 28, h - 96);
+    const g = this.g, { game } = this, here = floor === game.floor, ink = FLOOR_INKS[floor.index];
+    const back = g.createLinearGradient(0, y, 0, y + h); back.addColorStop(0, ink.deep); back.addColorStop(1, ink.floor);
+    g.fillStyle = back; g.fillRect(x, y, w, h); g.lineWidth = here ? 8 : 4; g.strokeStyle = here ? '#ffffff' : ink.line; g.strokeRect(x + g.lineWidth / 2, y + g.lineWidth / 2, w - g.lineWidth, h - g.lineWidth);
+    this.text(FLOOR_NAMES[floor.index], x + w / 2, y + 38, 50, ink.bright, 'center'); this.drawRooms(floor, ink, x + 16, y + 74, w - 32, h - 98);
   }
   // Every room of the plan the hero walks, drawn a little larger than life: bright once seen, dark until then.
   drawRooms(floor, ink, x, y, w, h) {
     const g = this.g, { game } = this, { rooms } = floor, k = CHART.stretch, side = (r) => Math.min(r.w, 22) * k / 2, deep = (r) => Math.min(r.d, 15) * k / 2;
     const x0 = Math.min(...rooms.map((r) => r.cx - side(r))), x1 = Math.max(...rooms.map((r) => r.cx + side(r))), z0 = Math.min(...rooms.map((r) => r.cz - deep(r))), z1 = Math.max(...rooms.map((r) => r.cz + deep(r)));
-    const sx = Math.min(w / (x1 - x0), 4.4), sz = Math.min(h / (z1 - z0), 4.4), px = (v) => x + w / 2 + (v - (x0 + x1) / 2) * sx, pz = (v) => y + h / 2 + (v - (z0 + z1) / 2) * sz;
+    const sx = Math.min(w / (x1 - x0), CHART.unit), sz = Math.min(h / (z1 - z0), CHART.unit), px = (v) => x + w / 2 + (v - (x0 + x1) / 2) * sx, pz = (v) => y + h / 2 + (v - (z0 + z1) / 2) * sz;
     for (const l of floor.links) {
       const a = rooms[l.a], b = rooms[l.b]; g.lineWidth = 13; g.strokeStyle = a.seen && b.seen ? ink.line : ink.dim; g.beginPath(); g.moveTo(px(a.cx), pz(a.cz)); g.lineTo(px(b.cx), pz(b.cz)); g.stroke();
     }
@@ -61,8 +59,10 @@ class DescentMap {
   }
 
   drawTotals(y, h) {
-    const t = this.game.tally(), list = [[`${t.seen}/${t.rooms}`, 'Rooms', 1.2], [`${t.floor}/${t.floors}`, 'Floors', 0.92], [`${t.met}/${t.species}`, 'Species', 0.92], [`${RARITIES.length}`, 'Rarities', 0.86], [`${Object.keys(KORUNDRAX.attacks).length}`, 'Boss phases', 1.1]];
-    const unit = CHART.w / list.reduce((sum, [, , k]) => sum + k, 0); let x = 0;
-    for (const [n, word, k] of list) { this.text(n, x + unit * k / 2, y + h * 0.36, 88, '#ffd24a', 'center'); this.text(word, x + unit * k / 2, y + h * 0.83, 34, '#ffffff', 'center'); x += unit * k; }
+    const t = this.game.tally(); let x = 26;
+    for (const [n, of, word] of [[t.floor, t.floors, 'FLOORS'], [t.seen, t.rooms, 'ROOMS']]) {
+      const g = this.g, count = `${n}/${of}`; this.text(count, x, y + h * 0.53, 118, '#ffd24a'); x += g.measureText(count).width + 18;
+      this.text(word, x, y + h * 0.56, 74, '#ffffff'); x = 650;
+    }
   }
 }
