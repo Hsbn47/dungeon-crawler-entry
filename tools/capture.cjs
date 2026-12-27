@@ -11,11 +11,12 @@ const HELPERS = `
   let dice = 7; Math.random = () => { dice = (dice * 16807) % 2147483647; return dice / 2147483647; };
   const g = window.game, W = 1280, H = 800; g.renderer.locked = true; g.renderer.setQuality(0);
   const begin = (seed, floor, level) => {
-    document.querySelectorAll('.sheet').forEach((el) => { el.hidden = true; }); g.newRun(seed);
+    document.querySelectorAll('.sheet').forEach((el) => { el.hidden = true; }); g.newRun(seed); g.time = 0.2; g.camera.seed = 0;
     const h = g.hero; h.level = level; h.recount(); if (floor) g.enterFloor(floor); g.hud.showBanner('', '', 0); g.hud.setCompact(true); return h;
   };
   const enter = (room, cleared, x, z) => { g.floor.rooms.forEach((r) => { if (r.neighbors.includes(room.id)) r.reveal = r.seen ? 1 : 0; }); Object.assign(g.hero, { x, z }); room.seen = true; room.reveal = 1; room.cleared = cleared; g.room = room; room.waves = []; room.wave = 0; room.fighting = !cleared; for (const s in room.gates) room.gates[s].shut = cleared ? 0 : 1; };
   const wear = (h, list) => { for (const [slot, rarity, kind, perk] of list) { const it = rollItem(g.rng, h.level, 0, { slot, rarity, kind }); h.gear[slot] = it; } h.recount(); h.hp = h.stats.maxHp; h.mp = h.stats.maxMp; };
+  const grow = (h, level) => { h.level = level; h.recount(); h.hp = h.stats.maxHp; h.mp = h.stats.maxMp; };
   const place = (kind, x, z, o) => { const m = g.addMonster(kind, x, z, o); m.spawning = 0; m.t = 1; m.face = Math.atan2(g.hero.x - x, g.hero.z - z); return m; };
   const aim = (x, z) => { const p = g.camera.project(x, 0.7, z); g.input.mouse.x = p.x; g.input.mouse.y = p.y; g.aimPoint = { x, z }; };
   const settle = () => { g.effects.clear(); g.labels.floats.length = 0; };

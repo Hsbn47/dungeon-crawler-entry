@@ -149,7 +149,7 @@ class Hero {
     pen.save().move(this.x, 0, this.z).pitch(CAMERA_LEAN).yaw(this.face).size(1.28).style(0, 0, 0.034).mat('crystal');
     for (let i = -1; i <= 1; i++) {
       const a = i * 0.72 + Math.sin(t * 1.3) * 0.16, y = 1.28 + Math.sin(t * 2.2 + i * 2) * 0.07 + (i ? 0 : 0.24);
-      pen.save().move(Math.sin(a) * 0.98, y, -Math.cos(a) * 0.72).yaw(t * 1.5 + i).put('gem', 0, 0, 0, 0.13, 0.29, 0.13, aqua, 0.55 + cast).back();
+      pen.save().move(Math.sin(a) * 0.98, y, -Math.cos(a) * 0.72).yaw(t * 1.5 + i).put('gem', 0, 0, 0, 0.165, 0.365, 0.165, aqua, 0.55 + cast).back();
     }
     pen.back(); pen.style(); game.lights.push({ x: this.x - Math.sin(this.face) * 0.8, y: 1.7, z: this.z - Math.cos(this.face) * 0.8, radius: 2.6, color: aqua, power: 0.5 + cast });
   }

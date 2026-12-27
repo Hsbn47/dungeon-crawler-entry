@@ -38,7 +38,7 @@ h1, h2, h3 { font-family: Cambria, Caladea, Georgia, serif; font-weight: 700; le
 
 /* Top right: a small see-through map with the floor's name and the keys. */
 #minimap-panel { position: absolute; right: .9rem; top: .8rem; width: 12.5rem; padding: .35rem .5rem .4rem; background: rgba(14, 15, 18, .52); border: .08rem solid rgba(194, 150, 63, .6); }
-#minimap-panel h3 { text-align: center; font-size: .86rem; color: var(--cream); font-weight: 700; }
+#minimap-panel h3 { text-align: center; font-family: inherit; font-size: .8rem; font-weight: 700; letter-spacing: 0; color: #fff; white-space: nowrap; } #minimap-panel h3 b { color: var(--gold); font-weight: 800; }
 #minimap { width: 100%; display: block; margin: .15rem 0; opacity: .92; }
 #keyring { position: absolute; right: .4rem; bottom: .25rem; display: flex; gap: .4rem; font-weight: 800; font-size: .8rem; }
 #keyring span { display: none; } #keyring span.held { display: inline; }
@@ -53,7 +53,7 @@ h1, h2, h3 { font-family: Cambria, Caladea, Georgia, serif; font-weight: 700; le
 #boss-bar .bar s { position: absolute; top: 0; bottom: 0; width: .16rem; background: #ffe9c0; } #boss-bar .bar s:nth-of-type(1) { left: 66%; } #boss-bar .bar s:nth-of-type(2) { left: 33%; }
 #boss-shell { margin-top: .4rem; display: flex; justify-content: center; align-items: center; gap: .3rem; height: 1.7rem; font-weight: 800; font-size: 1rem; color: var(--cream); text-shadow: 0 .1rem .2rem #000, 0 0 .4rem #000; }
 #boss-shell img { width: 1.7rem; height: 1.7rem; } #boss-shell img.gone { filter: grayscale(1) brightness(.45); } #boss-shell em { font-style: normal; color: var(--gold); margin-right: .7rem; } #boss-shell span { margin-left: .3rem; }
-#wordmark { position: absolute; left: 50%; top: .2rem; width: 31rem; transform: translateX(-50%); }
+#wordmark { position: absolute; left: 50%; top: .3rem; width: 24rem; transform: translateX(-50%); }
 
 /* Bottom: skills in the middle, a strip of worn gear and bag on the right, experience along the edge. */
 #skill-bar { position: absolute; left: 50%; bottom: 1.35rem; transform: translateX(-50%); display: flex; gap: .4rem; }

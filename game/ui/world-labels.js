@@ -11,7 +11,7 @@ class WorldLabels {
     const last = this.floats.find((f) => f.of === m && f.age < LABEL_LIMITS.merge && !f.blocked === !o.blocked);
     if (last) { last.sum += amount; last.text = `${last.sum}`; last.age = Math.min(last.age, 0.06); if (critical) { this.makeCritical(last); this.thinOut(); } return; }
     const color = o.blocked ? '#c2c6cc' : o.kind === 'beam' ? toHex(mixRgb(o.color || [1, 1, 1], [1, 1, 1], 0.35)) : o.kind === 'magic' ? '#ffd9a0' : '#ffffff';
-    const f = { of: m, sum: amount, x: m.x + (Math.random() - 0.5) * m.r * 0.6, y: m.spec.boss ? 4.3 : m.height * LOOM + 0.75, z: m.z, vx: (Math.random() - 0.5) * 34, vy: -118, px: 0, py: 0, age: 0, life: 0.8, text: `${amount}`, color, size: o.blocked ? 20 : 29, critical: false, blocked: o.blocked, tag: '' };
+    const f = { of: m, sum: amount, x: m.x + (Math.random() - 0.5) * m.r * 0.6, y: m.spec.boss ? 4.3 : m.height * LOOM + (m.elite ? 1.95 : 0.75), z: m.z, vx: (Math.random() - 0.5) * 34, vy: -118, px: 0, py: 0, age: 0, life: 0.8, text: `${amount}`, color, size: o.blocked ? 20 : 29, critical: false, blocked: o.blocked, tag: '' };
     if (critical) this.makeCritical(f);
     this.floats.push(f); this.thinOut();
   }

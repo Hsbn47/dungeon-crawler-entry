@@ -57,7 +57,7 @@ class Hud {
   // One line: the next thing to do on this floor, and how much of it has been walked.
   questLine() {
     const { floor, boss } = this.game, { rooms } = floor, find = (kind) => rooms.find((r) => r.kind === kind), elite = find('elite'), portal = find('portal'), seen = rooms.filter((r) => r.seen).length;
-    const next = boss ? boss.shell > 0 ? 'Crack the ruby shell: strike a crystal' : 'Bring down Korundrax'
+    const next = boss ? boss.shell > 0 ? 'Crack Korundrax\'s ruby shell: strike a crystal' : 'Bring down Korundrax'
       : floor.keys.gold > 0 ? 'Open the vault with the Gold Key' : elite && !elite.cleared ? 'Beat the elite, take the Violet Key' : portal && !portal.cleared ? 'Fell the portal guardian' : portal ? 'Step through the portal' : 'Enter the throne of the Unlight';
     return boss ? next : `${next}<b>${seen}/${rooms.length} rooms</b>`;
   }
@@ -83,7 +83,7 @@ class Hud {
     this.setText(byId('level-badge'), `${h.level}`); const need = h.xpNeeded(); byId('xp-bar').children[0].style.width = `${h.xp / need * 100}%`; this.setText(byId('xp-bar').children[1], `Level ${h.level}   ${Math.floor(h.xp)} / ${need} EXP`);
     this.setHtml('purse', `<span><img src="${iconUrl('shard', '#8fdcf0')}" alt="">${h.shards}</span><span><img src="${iconUrl('skull', '#c9c3b4')}" alt="">${h.kills}</span>`);
     this.setHtml('keyring', ['gold', 'violet'].map((k) => `<span class="${floor.keys[k] ? 'held' : ''}"><img src="${iconUrl('key', k === 'gold' ? '#ffcf3a' : '#cb6bff')}" alt=""> ${floor.keys[k]}</span>`).join(''));
-    this.setText(byId('minimap-panel').children[0], `${floor.index + 1}F  ${FLOOR_NAMES[floor.index]}`); this.setText(byId('bag-count'), `Bag ${h.bag.length}/${BAG_SIZE}`);
+    this.setHtml('floor-name', `<b>Floor ${floor.index + 1}/${FLOOR_NAMES.length}</b> ${FLOOR_NAMES[floor.index]}`); this.setText(byId('bag-count'), `Bag ${h.bag.length}/${BAG_SIZE}`);
     this.setHtml('quest-panel', this.questLine());
     if (boss) this.setHtml('boss-shell', boss.shell > 0 ? '<em>Ruby shell</em>' + Array.from({ length: boss.shellMax }, (_, i) => `<img src="${iconUrl('facet', '#ff2f48')}" class="${i < boss.shell ? '' : 'gone'}" alt="">`).join('') + `<span>${boss.shell < boss.shellMax ? 'cracking under refracted light' : 'strike a crystal to crack it'}</span>` : boss.stun > 0 ? '<em>Shell shattered</em><span>strike now</span>' : '');
   }

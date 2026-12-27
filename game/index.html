@@ -19,7 +19,7 @@
   </div>
   <div id="quest-panel"></div>
   <div id="boss-bar"><h2 id="boss-name"></h2><div class="bar"><i></i><i></i><span></span><s></s><s></s></div><div id="boss-shell"></div></div>
-  <div id="minimap-panel"><h3></h3><canvas id="minimap" width="440" height="280"></canvas><div id="keyring"></div></div>
+  <div id="minimap-panel"><h3 id="floor-name"></h3><canvas id="minimap" width="440" height="280"></canvas><div id="keyring"></div></div>
   <div id="loot-panel" class="cut"></div>
   <div id="banner"><h1></h1><p></p></div>
   <div id="skill-bar"></div>
@@ -34,24 +34,24 @@
 <section id="end-screen" class="sheet" hidden></section>
 <div id="item-tip" class="cut" hidden></div>
 <!-- Deferred files run last, in this order, once the plain ones below them have loaded. -->
+<script defer src="world/crystal-refraction.js"></script>
 <script defer src="core/combat.js"></script>
 <script defer src="core/game.js"></script>
-<script defer src="world/crystal-refraction.js"></script>
 <script defer src="hero/hero.js"></script>
-<script defer src="hero/weapons.js"></script>
+<script defer src="hero/gear-rarities.js"></script>
+<script defer src="world/loot-drops.js"></script>
 <script defer src="hero/skills.js"></script>
 <script defer src="foes/boss-korundrax.js"></script>
 <script defer src="foes/boss-ruby-shell.js"></script>
 <script defer src="render/renderer.js"></script>
-<script defer src="render/shaders.js"></script>
 <script defer src="world/floor1-bloomglass-hollow.js"></script>
 <script defer src="world/floor2-thunderfrost-vault.js"></script>
 <script defer src="world/floor3-gilded-abyss.js"></script>
 <script defer src="world/floor4-unlight-throne.js"></script>
+<script defer src="hero/weapons.js"></script>
+<script defer src="render/shaders.js"></script>
 <script defer src="world/floor-plan.js"></script>
 <script defer src="world/encounters.js"></script>
-<script defer src="world/loot-drops.js"></script>
-<script defer src="hero/gear-rarities.js"></script>
 <script defer src="hero/level-up-boons.js"></script>
 <script defer src="foes/dragon-cindrake.js"></script>
 <script defer src="foes/golem-cairnback.js"></script>
